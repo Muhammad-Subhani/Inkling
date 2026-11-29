@@ -1,4 +1,6 @@
 #pragma once
+#include "BoundedShape.h"
+#include "Frame.h"
 #include "RectangleShape.h"
 #include "Shape.h"
 #include "ShapeFactory.h"
@@ -11,10 +13,10 @@ class Canvas {
 public:
   void Add(std::unique_ptr<Shape> s);
   void Draw() const;
-  Shape *PickAt(Vector2 p) const;
+  Shape *PickAt(Vector2 p, float range) const;
   bool IsSelected(Shape *s) const;
   void DrawBoundaries(float zoom) const;
-  void SetSelected(Vector2 p, bool SHiftLogic);
+  void SetSelected(Vector2 p, bool SHiftLogic, float range);
   void ClearSelected();
   Shape *BodyClickedCheck(Vector2 p) const;
   void CheckForEnclosingShapes(Rectangle temp);
@@ -25,6 +27,9 @@ public:
   Rectangle GetWorldBound() const;
   Rectangle GetUnionRectangleCAn(Rectangle a, Rectangle b) const;
   void DrawMiniMap() const;
+  bool AnyShapeWhoesBorderCLicked(Vector2 p, float range) const;
+  void ResizeAllSelectedShapes(Vector2 p);
+  SelectionFrame MakeFrame(Rectangle bounds, float zoom);
 
 private:
   std::vector<std::unique_ptr<Shape>> shapes;

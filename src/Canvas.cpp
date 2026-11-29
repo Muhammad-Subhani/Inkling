@@ -8,16 +8,16 @@ void Canvas::Draw() const {
   for (const auto &s : shapes)
     s->Draw();
 }
-Shape *Canvas::PickAt(Vector2 p) const {
+Shape *Canvas::PickAt(Vector2 p, float range) const {
   for (auto &x : shapes) {
-    if (x->Contains(p))
+    if (x->Contains(p, range))
       return x.get();
   }
   return nullptr;
 }
 Shape *Canvas::BodyClickedCheck(Vector2 p) const {
   for (auto &x : shapes) {
-    if (x->ClickedInBody(p))
+    if (x->ClickedInBody(p) && IsSelected(x.get()))
       return x.get();
   }
   return nullptr;
@@ -32,8 +32,16 @@ bool CheckMouseINBigSelection(Vector2 p, Rectangle temp) {
   return (p.x >= temp.x && p.x <= temp.x + temp.width && p.y >= temp.y &&
           p.y <= temp.y + temp.height);
 }
+bool Canvas::AnyShapeWhoesBorderCLicked(Vector2 p, float range) const {
+  // if selected is 1
+  if (selected.size() == 1) {
+    return (selected[0]->CheckIsVertexClicked(p, range) ||
+            selected[0]->CheckIsSideClicked(p, range));
+  }
+  return false;
+}
 void Canvas::ClearSelected() { selected.clear(); }
-void Canvas::SetSelected(Vector2 p, bool ShiftLogic) {
+void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
   // cheking for multiple selections
   if (selected.size() > 1) {
     if (!CheckMouseINBigSelection(p, GetWholeARect()))
@@ -41,7 +49,18 @@ void Canvas::SetSelected(Vector2 p, bool ShiftLogic) {
     else
       return;
   }
-  Shape *hitted = PickAt(p);
+
+  Shape *hitted;
+  if (selected.size() == 1) {
+    if (selected[0]->ClickedInBody(p) ||
+        selected[0]->CheckIsVertexClicked(p, range) ||
+        selected[0]->CheckIsSideClicked(p, range))
+      hitted = selected[0];
+    else
+      ClearSelected();
+    return;
+  }
+  hitted = PickAt(p, range);
   if (!hitted) {
     if (!ShiftLogic)
       this->ClearSelected();
@@ -141,4 +160,11 @@ void Canvas::DrawMiniMap() const {
   for (auto &s : shapes) {
     DrawRectangleRec(s->GetBounds(), WHITE);
   }
+}
+void Canvas::ResizeAllSelectedShapes(Vector2 p) { selected[0]->Resize(p); }
+SelectionFrame Canvas::MakeFrame(Rectangle bounds, float zoom) {
+  float pad = 8.0f / zoom;
+  return {{bounds.x - pad, bounds.y - pad, bounds.width + 2 * pad,
+           bounds.height + 2 * pad},
+          4.0f / zoom};
 }

@@ -7,7 +7,7 @@ void Stroke::Draw() const {
   for (size_t i = 1; i < points.size(); i++)
     DrawLineEx(points[i - 1], points[i], thickness, color);
 }
-bool Stroke::Contains(Vector2 p) const {
+bool Stroke::Contains(Vector2 p, float range) const {
   float tol = thickness / 2.0f + 4.0f;
   if (points.size() == 1)
     return CheckCollisionPointCircle(p, points[0], tol);
@@ -39,7 +39,7 @@ bool Stroke::ClickedInBody(Vector2 p) const {
   // Rectangle temp = GetBounds();
   // return (p.x > temp.x && p.x < temp.x + temp.width && p.y > temp.y &&
   //         p.y < temp.y + temp.height);
-  return Contains(p);
+  return Contains(p, 0.0f);
 }
 void Stroke::MoveElement(Vector2 p) {
   Rectangle temp = GetBounds();

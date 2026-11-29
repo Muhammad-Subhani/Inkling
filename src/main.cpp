@@ -88,6 +88,7 @@ int main() {
   // this status is helping to move the slected Shape
   bool DragForMOve = false;
   Shape *Clicked = nullptr;
+  bool Resizing = false;
   Vector2 prev{};
   float Zoom = 1;
   Vector2 Pivot_Canvas = {0, 0};
@@ -209,11 +210,23 @@ int main() {
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
             MainBar.GetPressed() == TOOL_SELECT) {
           bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
-          canvas.SetSelected(WorldMouse, shift);
+          canvas.SetSelected(WorldMouse, shift, 6.0 / Zoom);
           if (canvas.GetSizeOfselected() == 0) {
             Clicked = nullptr;
+            Resizing = false;
             DragForMOve = false;
+          } else if (canvas.GetSizeOfselected() == 1 &&
+                     canvas.AnyShapeWhoesBorderCLicked(WorldMouse,
+                                                       6.0 / Zoom)) {
+            Resizing = true;
+            DragForMOve = false;
+            Clicked = nullptr;
+          } else {
+            Resizing = false;
+            DragForMOve = false;
+            Clicked = nullptr;
           }
+          std::cout << " resizing is " << Resizing << std::endl;
         }
         // setting the pivot  the selected shape in order to move it
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
@@ -242,6 +255,7 @@ int main() {
     if (activeStroke && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
       activeStroke->AddPoint(WorldMouse);
     // moving the slected shape through dragging
+
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && DragForMOve) {
       // Vector2 mouse = GetMousePosition();
       if (WorldMouse.x != prev.x || WorldMouse.y != prev.y) {
@@ -253,6 +267,11 @@ int main() {
           Clicked->MoveElement(
               {WorldMouse.x - pivot.x, WorldMouse.y - pivot.y});
       }
+    }
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
+        MainBar.GetPressed() == TOOL_SELECT && Resizing) {
+      std::cout << " here we gooo !!" << std::endl;
+      canvas.ResizeAllSelectedShapes(WorldMouse);
     }
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
         MainBar.GetPressed() == TOOL_HAND) {
@@ -284,12 +303,12 @@ int main() {
     canvas.DrawBoundaries(Zoom);
     if (activeStroke)
       activeStroke->Draw();
-    if (dragging && !DragForMOve) {
+    if (dragging && !DragForMOve && !Resizing) {
       if (MainBar.GetPressed() == TOOL_SELECT) {
         Rectangle fresh = MakeShape(current, origin, WorldMouse)->GetBounds();
         canvas.CheckForEnclosingShapes(fresh);
-      }
-      MakeShape(current, origin, WorldMouse)->Draw(); // live preview
+      } else
+        MakeShape(current, origin, WorldMouse)->Draw(); // live preview
     }
     EndMode2D();
 

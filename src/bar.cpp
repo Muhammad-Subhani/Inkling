@@ -6,22 +6,24 @@
 
 Bar::Bar(Vector2 pos, float width, float height)
     : BoundedShape(pos, Vector2{pos.x + width, pos.y + height}) {
-  roundness = ToolbarConfig::TOOLBAR_RADIUS /
-              ((2 * ToolbarConfig::TOOLBAR_PADDING + ToolbarConfig::TOOL_BTN_SIZE) / 2.0f);
+  roundness =
+      ToolbarConfig::TOOLBAR_RADIUS /
+      ((2 * ToolbarConfig::TOOLBAR_PADDING + ToolbarConfig::TOOL_BTN_SIZE) /
+       2.0f);
 }
 
 void Bar::Draw() const {
   // Soft elevation shadow
-  Rectangle shadowRec = {
-    bound.x - 1.0f, bound.y + 2.0f, bound.width + 2.0f, bound.height + 4.0f
-  };
+  Rectangle shadowRec = {bound.x - 1.0f, bound.y + 2.0f, bound.width + 2.0f,
+                         bound.height + 4.0f};
   DrawRectangleRounded(shadowRec, roundness, (int)segment, shadowColor);
 
   // Dark toolbar background
   DrawRectangleRounded(bound, roundness, (int)segment, barcolor);
 
   // Subtle 1px border
-  DrawRectangleRoundedLinesEx(bound, roundness, (int)segment, 1.0f, borderColor);
+  DrawRectangleRoundedLinesEx(bound, roundness, (int)segment, 1.0f,
+                              borderColor);
 
   // Draw buttons
   for (const auto &item : allButtons) {
@@ -39,9 +41,10 @@ void Bar::Draw() const {
       float ttHeight = fontSize + 2 * padY;
       float ttX = bound.x + bound.width + 10.0f;
       float ttY = item->GetOrigin().y + (item->getheight() - ttHeight) / 2.0f;
-      Rectangle ttRec = { ttX, ttY, ttWidth, ttHeight };
+      Rectangle ttRec = {ttX, ttY, ttWidth, ttHeight};
       DrawRectangleRounded(ttRec, 0.35f, 6, Color{24, 24, 28, 245});
-      DrawRectangleRoundedLinesEx(ttRec, 0.35f, 6, 1.0f, Color{55, 55, 65, 255});
+      DrawRectangleRoundedLinesEx(ttRec, 0.35f, 6, 1.0f,
+                                  Color{55, 55, 65, 255});
       DrawText(item->GetTooltip().c_str(), (int)(ttX + padX), (int)(ttY + padY),
                (int)fontSize, Color{240, 240, 245, 255});
       break;
@@ -57,15 +60,14 @@ void Bar::LayoutUpdate() {
   float btnH = allButtons[0]->getheight();
   float btnW = allButtons[0]->getWitdh();
 
-  bound.height = allButtons.size() * btnH +
-                 (allButtons.size() - 1) * gap + 2 * pad;
+  bound.height =
+      allButtons.size() * btnH + (allButtons.size() - 1) * gap + 2 * pad;
   bound.width = 2 * pad + btnW;
   roundness = ToolbarConfig::TOOLBAR_RADIUS / (bound.width / 2.0f);
 
   for (size_t i = 0; i < allButtons.size(); i++) {
     allButtons[i]->setOrigin(
-        Vector2{bound.x + pad,
-                bound.y + pad + (i * (btnH + gap))});
+        Vector2{bound.x + pad, bound.y + pad + (i * (btnH + gap))});
   }
 }
 
