@@ -1,6 +1,7 @@
 #pragma once
 #include <raylib.h>
 #include <type_traits>
+#include <vector>
 
 class Shape {
 public:
@@ -12,10 +13,12 @@ public:
   // happening = 0 gives the error telling you that no Draw is implemented
   virtual void Draw() const = 0;
   int GetId() const { return _id; };
-  virtual bool Contains(Vector2 p) const = 0;
+  virtual bool Contains(Vector2 p, float range) const = 0;
   virtual Rectangle GetBounds() const = 0;
   virtual bool ClickedInBody(Vector2 p) const = 0;
   virtual void MoveElement(Vector2 p) = 0;
+  virtual void SetBounds(Rectangle rect) = 0;
+  virtual void BeginResize() = 0;
 
 protected:
   Shape();
