@@ -9,12 +9,10 @@ public:
   Rectangle GetBounds() const override;
   bool ClickedInBody(Vector2 p) const override;
   void MoveElement(Vector2 p) override;
-  void Resize(Vector2 p) override;
-  bool CheckIsVertexClicked(Vector2 p, float range) override;
-  void SetAllCorners() override;
-  int GetOppositeCorner(int val);
-  bool CheckIsSideClicked(Vector2 p, float range) override;
-  bool checkSlope(Vector2 A, Vector2 B, Vector2 P, float range) override;
+  void SetBounds(Rectangle rect) override;
+  // just place holder means nothing here
+  // actually accounted incase of the STROKE
+  void BeginResize() override {};
 
 protected:
   Rectangle bound;

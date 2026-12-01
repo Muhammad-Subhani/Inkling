@@ -1,7 +1,6 @@
 #include "../include/Ellipse.h"
 #include <cmath>
 #include <cstdlib>
-#include <iostream>
 #include <raylib.h>
 void Ellipse::Draw() const {
   DrawEllipseLines((int)(bound.x + bound.width / 2),

@@ -10,17 +10,14 @@ public:
   bool ClickedInBody(Vector2 p) const override;
   Rectangle GetBounds() const override;
   void MoveElement(Vector2 p) override;
-  void Resize(Vector2 p) override {}
-  bool CheckIsVertexClicked(Vector2 p, float range) override { return true; }
-  void SetAllCorners() override {}
-  bool CheckIsSideClicked(Vector2 p, float range) override { return true; }
-  bool checkSlope(Vector2 A, Vector2 B, Vector2 P, float range) override {
-    return true;
-  }
+  void SetBounds(Rectangle rect) override;
+  void BeginResize() override;
 
 private:
   std::vector<Vector2> points;
   Color color = WHITE;
   float thickness = 2;
   Rectangle Bound;
+  std::vector<Vector2> original;
+  Rectangle originalBounds{};
 };

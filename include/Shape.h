@@ -17,20 +17,13 @@ public:
   virtual Rectangle GetBounds() const = 0;
   virtual bool ClickedInBody(Vector2 p) const = 0;
   virtual void MoveElement(Vector2 p) = 0;
-  virtual void Resize(Vector2 p) = 0;
-  virtual bool CheckIsVertexClicked(Vector2 p, float range) = 0;
-  virtual void SetAllCorners() = 0;
-  virtual bool CheckIsSideClicked(Vector2 p, float range) = 0;
+  virtual void SetBounds(Rectangle rect) = 0;
+  virtual void BeginResize() = 0;
 
 protected:
   Shape();
   Color color = WHITE;
   float thickness = 2;
-  std::vector<Vector2> allCorners{4};
-  Vector2 anchor = {0, 0};
-  int cornerGrabbed = -1;
-  int SideGrabbed = -1;
-  virtual bool checkSlope(Vector2 A, Vector2 B, Vector2 P, float range) = 0;
 
 private:
   int _id;

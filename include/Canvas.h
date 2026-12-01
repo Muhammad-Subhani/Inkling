@@ -27,11 +27,20 @@ public:
   Rectangle GetWorldBound() const;
   Rectangle GetUnionRectangleCAn(Rectangle a, Rectangle b) const;
   void DrawMiniMap() const;
-  bool AnyShapeWhoesBorderCLicked(Vector2 p, float range) const;
-  void ResizeAllSelectedShapes(Vector2 p);
-  SelectionFrame MakeFrame(Rectangle bounds, float zoom);
+  Rectangle GetSelectionBounds() const;
+  bool BeginResize(Vector2 worldMouse, float zoom);
+  void UpdateResize(Vector2 worldMouse);
+  void EndResize();
 
 private:
   std::vector<std::unique_ptr<Shape>> shapes;
+  std::vector<Rectangle> CopyOfShapes;
   std::vector<Shape *> selected;
+  enum class Mode { None, Resize } mode = Mode::None;
+  unsigned edges = 0;
+  void DrawRectangleWiththeBounds(Rectangle Bounds, float zoom) const;
+  Rectangle startBounds{};
+  // this one is used to fix the bug : WHEN JUST CLICKED ON THE EDGE IT RESIZES
+  // EVEN THOUGH NOT DEAGGED
+  Vector2 Grab;
 };
