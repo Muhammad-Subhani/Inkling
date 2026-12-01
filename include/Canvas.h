@@ -1,4 +1,5 @@
 #pragma once
+#include "../include/TextShape.h"
 #include "BoundedShape.h"
 #include "Frame.h"
 #include "RectangleShape.h"
@@ -9,8 +10,10 @@
 #include <memory>
 #include <raylib.h>
 #include <vector>
+
 class Canvas {
 public:
+  std::unique_ptr<TextShape> TakeText(Vector2 p);
   void Add(std::unique_ptr<Shape> s);
   void Draw() const;
   Shape *PickAt(Vector2 p, float range) const;

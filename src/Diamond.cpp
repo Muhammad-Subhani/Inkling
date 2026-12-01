@@ -18,7 +18,6 @@ bool Diamond::Contains(Vector2 p, float range) const {
   // |x-h|/rx + |y-k|/ry <=1
   float radiiX = bound.width / 2.0;
   float radiiY = bound.height / 2.0;
-
   float centerX = bound.x + radiiX;
   float centerY = bound.y + radiiY;
   if (centerX == p.x && centerY == p.y)
@@ -31,16 +30,11 @@ bool Diamond::Contains(Vector2 p, float range) const {
       (std::abs(p.x - centerX)) / radiiX + (std::abs(p.y - centerY)) / radiiY;
   float D = (DistanceOfClickFromCenter / std::sqrt(rhombusFormula));
   return std::abs(D - DistanceOfClickFromCenter) <= range;
-
-  //
-  // float dx = std::fabsf(p.x - (bound.x + radiiX)) / radiiX;
-  // float dy = std::fabsf(p.y - (bound.y + radiiY)) / radiiY;
-  // return dx + dy <= 1.0;
 }
 bool Diamond::ClickedInBody(Vector2 p) const {
   float radiiX = bound.width / 2.0;
   float radiiY = bound.height / 2.0;
-  float dx = std::fabsf(p.x - (bound.x + radiiX)) / radiiX;
-  float dy = std::fabsf(p.y - (bound.y + radiiY)) / radiiY;
+  float dx = std::fabs(p.x - (bound.x + radiiX)) / radiiX;
+  float dy = std::fabs(p.y - (bound.y + radiiY)) / radiiY;
   return dx + dy < 1.0;
 }
