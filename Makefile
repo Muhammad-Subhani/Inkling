@@ -1,6 +1,8 @@
 NAME:=inkling
 CC:=g++
 
+RAYLIB_PATH ?= /home/hamid/raylib/src
+
 SRC_DIRS:= src
 INCLUDE_DIR:=include
 LIB_DIR:=lib
@@ -17,12 +19,12 @@ DEBUG_FLAGS:= -g -fsanitize=address
 LIB_FLAGS:= -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 
 ${BINARY}: ${OBJ}
-	${CC} ${OBJ} -o $@ -L${LIB_DIR} ${LIB_FLAGS} ${DEBUG_FLAGS}
+	${CC} ${OBJ} -o $@ -L${LIB_DIR} -L${RAYLIB_PATH} -Wl,-rpath,${RAYLIB_PATH} ${LIB_FLAGS} ${DEBUG_FLAGS}
 
 
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)
-	${CC} ${CFLAGS} -I${INCLUDE_DIR} -c $< -o $@
+	${CC} ${CFLAGS} -I${INCLUDE_DIR} -I${RAYLIB_PATH} -c $< -o $@
 
 run: ${BINARY}
 	${BINARY}
