@@ -202,6 +202,12 @@ int main() {
       }
     }
 
+    bool inBar =
+          (mouse.x >= MainBar.GetOrigin().x &&
+           mouse.x <= MainBar.GetOrigin().x + MainBar.GetDimension().x &&
+           mouse.y >= MainBar.GetOrigin().y &&
+           mouse.y <= MainBar.GetOrigin().y + MainBar.GetDimension().y);
+
     // checks three things
     // if the click is under the bar it means youve tried to change the tool
     // you are trying to draw a thing so set the origin
@@ -251,29 +257,7 @@ int main() {
           activeStroke = std::make_unique<Stroke>();
           activeStroke->AddPoint(WorldMouse);
         }
-        //For the twinkle
-
-     bool drawing = MainBar.GetPressed() == TOOL_TWINKLE && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
-
-    twinkle.Tick(drawing); 
-       
-
-    if (drawing)
-    {
-      runForOneTime = 1;
-      if (!inBar) //it stops including the point on the toolbar
-      {  twinkle.addPoint(WorldMouse, true); }
-      
-    }
-    else if(MainBar.GetPressed() == TOOL_TWINKLE && twinkle.notEmpty()){
-      if (runForOneTime)
-      {
-        twinkle.lineBreaker();
-        runForOneTime = 0;
-      } 
-    }
-
-    twinkle.Update();
+    
 
         // this piece of code decides which element will be drawn
         if (ToolToShape(MainBar.GetPressed(), current)) {
@@ -335,6 +319,30 @@ int main() {
     if (IsKeyPressed(KEY_ESCAPE))
       commitText();
 
+          //For the twinkle
+
+     bool drawing = MainBar.GetPressed() == TOOL_TWINKLE && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+
+    twinkle.Tick(drawing); 
+       
+
+    if (drawing)
+    {
+      runForOneTime = 1;
+      if (!inBar) //it stops including the point on the toolbar
+      {  twinkle.addPoint(WorldMouse, true); }
+      
+    }
+    else if(MainBar.GetPressed() == TOOL_TWINKLE && twinkle.notEmpty()){
+      if (runForOneTime)
+      {
+        twinkle.lineBreaker();
+        runForOneTime = 0;
+      } 
+    }
+
+    twinkle.Update();
+    
     // this portion when the button is being pressed and holded
     // adding the stroke in the canvas array
     if (activeStroke && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
@@ -403,6 +411,7 @@ int main() {
     BeginMode2D(camera);
     canvas.Draw();
     canvas.DrawBoundaries(Zoom);
+
     if(twinkle.notEmpty()){
       twinkle.Draw();
     }
