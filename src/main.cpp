@@ -10,6 +10,7 @@
 #include "../include/Tool.h"
 #include "../include/ZoomIndicator.h"
 #include "../include/window.h"
+#include "../include/Twinkle.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -50,6 +51,8 @@ int main() {
       "Text - T",    "Magic wand - K", "Eraser - E"};
 
   Canvas canvas;
+  Twinkle twinkle;
+  bool runForOneTime  = 1;
   Vector2 Camera_Target = {0, 0};
   Camera2D camera{
       {GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f}, Camera_Target, 0, 1};
@@ -248,6 +251,30 @@ int main() {
           activeStroke = std::make_unique<Stroke>();
           activeStroke->AddPoint(WorldMouse);
         }
+        //For the twinkle
+
+     bool drawing = MainBar.GetPressed() == TOOL_TWINKLE && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+
+    twinkle.Tick(drawing); 
+       
+
+    if (drawing)
+    {
+      runForOneTime = 1;
+      if (!inBar) //it stops including the point on the toolbar
+      {  twinkle.addPoint(WorldMouse, true); }
+      
+    }
+    else if(MainBar.GetPressed() == TOOL_TWINKLE && twinkle.notEmpty()){
+      if (runForOneTime)
+      {
+        twinkle.lineBreaker();
+        runForOneTime = 0;
+      } 
+    }
+
+    twinkle.Update();
+
         // this piece of code decides which element will be drawn
         if (ToolToShape(MainBar.GetPressed(), current)) {
           origin = WorldMouse; // only start a drag for shape tools
@@ -376,6 +403,9 @@ int main() {
     BeginMode2D(camera);
     canvas.Draw();
     canvas.DrawBoundaries(Zoom);
+    if(twinkle.notEmpty()){
+      twinkle.Draw();
+    }
     if (activeStroke)
       activeStroke->Draw();
     if (activeText) // for text shape drawing and typing
