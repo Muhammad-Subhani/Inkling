@@ -12,6 +12,8 @@ public:
   void MoveElement(Vector2 p) override;
   void SetBounds(Rectangle rect) override;
   void BeginResize() override;
+  Rectangle GetVisualBounds() const override;
+  void ChangeCenterOfShape(Vector2 nCenter) override;
 
 private:
   std::vector<Vector2> points;

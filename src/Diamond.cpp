@@ -4,22 +4,26 @@
 void Diamond::Draw() const {
   float cx = bound.x + bound.width / 2;
   float cy = bound.y + bound.height / 2;
-  Vector2 top = {cx, bound.y};
-  Vector2 right = {bound.x + bound.width, cy};
-  Vector2 left = {bound.x, cy};
-  Vector2 down = {cx, bound.height + bound.y};
+  Vector2 top = Rotate({cx, bound.y}, {cx, cy}, angle);
+  Vector2 right = Rotate({bound.x + bound.width, cy}, {cx, cy}, angle);
+  Vector2 left = Rotate({bound.x, cy}, {cx, cy}, angle);
+  Vector2 down = Rotate({cx, bound.height + bound.y}, {cx, cy}, angle);
   DrawLineEx(top, right, thickness, color);
   DrawLineEx(right, down, thickness, color);
   DrawLineEx(down, left, thickness, color);
   DrawLineEx(left, top, thickness, color);
 }
-bool Diamond::Contains(Vector2 p, float range) const {
+bool Diamond::Contains(Vector2 P, float range) const {
   // here using the rhombus formulae
   // |x-h|/rx + |y-k|/ry <=1
+  Vector2 p = P;
   float radiiX = bound.width / 2.0;
   float radiiY = bound.height / 2.0;
   float centerX = bound.x + radiiX;
   float centerY = bound.y + radiiY;
+  if (angle != 0) {
+    p = Rotate(P, {centerX, centerY}, -angle);
+  }
   if (centerX == p.x && centerY == p.y)
     return true;
   float rawDx = p.x - centerX;
@@ -31,7 +35,13 @@ bool Diamond::Contains(Vector2 p, float range) const {
   float D = (DistanceOfClickFromCenter / std::sqrt(rhombusFormula));
   return std::abs(D - DistanceOfClickFromCenter) <= range;
 }
-bool Diamond::ClickedInBody(Vector2 p) const {
+bool Diamond::ClickedInBody(Vector2 P) const {
+  Vector2 p = P;
+  float centerX = bound.x + bound.width / 2;
+  float centerY = bound.y + bound.height / 2;
+  if (angle != 0) {
+    p = Rotate(P, {centerX, centerY}, -angle);
+  }
   float radiiX = bound.width / 2.0;
   float radiiY = bound.height / 2.0;
   float dx = std::fabs(p.x - (bound.x + radiiX)) / radiiX;

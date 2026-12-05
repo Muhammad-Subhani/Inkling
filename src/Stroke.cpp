@@ -1,14 +1,42 @@
 #include "../include/Stroke.h"
-#include <cmath>
 #include <cstddef>
-#include <iostream>
 #include <raylib.h>
-void Stroke::AddPoint(Vector2 p) { points.push_back(p); }
-void Stroke::Draw() const {
-  for (size_t i = 1; i < points.size(); i++)
-    DrawLineEx(points[i - 1], points[i], thickness, color);
+#include <regex>
+#include <vector>
+void Stroke::AddPoint(Vector2 p) {
+  if (points.size() >= 1) {
+    if (GetDistance(points[points.size() - 1], p) < 3)
+      return;
+  }
+  points.push_back(p);
 }
-bool Stroke::Contains(Vector2 p, float range) const {
+void Stroke::Draw() const {
+  if (points.size() == 0)
+    return;
+  Rectangle temp = GetBounds();
+  Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};
+  std::vector<Vector2> CopyPoints = points;
+  for (size_t i = 0; i < CopyPoints.size(); i++) {
+    CopyPoints[i] = Rotate(CopyPoints[i], {center.x, center.y}, angle);
+  }
+  if (CopyPoints.size() == 1)
+    DrawCircleV(CopyPoints[0], thickness / 2.0, color);
+  else if (CopyPoints.size() == 2)
+    DrawLineEx(CopyPoints[0], CopyPoints[1], thickness, color);
+  else {
+    CopyPoints.insert(CopyPoints.begin(), CopyPoints[0]);
+    CopyPoints.push_back(CopyPoints[CopyPoints.size() - 1]);
+    DrawSplineCatmullRom(CopyPoints.data(), CopyPoints.size(), thickness,
+                         color);
+  }
+}
+bool Stroke::Contains(Vector2 P, float range) const {
+  Rectangle temp = GetBounds();
+  Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};
+  Vector2 p = P;
+  if (angle != 0) {
+    p = Rotate(P, {center.x, center.y}, -angle);
+  }
   float tol = thickness / 2.0f + 4.0f;
   if (points.size() == 1)
     return CheckCollisionPointCircle(p, points[0], tol);
@@ -39,10 +67,15 @@ Rectangle Stroke::GetBounds() const {
   }
   return {minX, minY, maxX - minX, maxY - minY};
 }
-bool Stroke::ClickedInBody(Vector2 p) const {
+bool Stroke::ClickedInBody(Vector2 P) const {
   Rectangle temp = GetBounds();
-  return (p.x > temp.x && p.x < temp.x + temp.width && p.y > temp.y &&
-          p.y < temp.y + temp.height);
+  Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};
+  Vector2 p = P;
+  if (angle != 0) {
+    p = Rotate(P, {center.x, center.y}, -angle);
+  }
+  return (p.x >= temp.x && p.x <= temp.x + temp.width && p.y >= temp.y &&
+          p.y <= temp.y + temp.height);
   // return Contains(p, 0.0f);
 }
 void Stroke::MoveElement(Vector2 p) {
@@ -87,4 +120,41 @@ void Stroke::SetBounds(Rectangle rect) {
     //   Npos.y += -rect.height;
     points[i] = Npos;
   }
+}
+Rectangle Stroke::GetVisualBounds() const {
+  Rectangle bound = GetBounds();
+  Vector2 TopLeft = {bound.x, bound.y};
+  Vector2 TopRight = {bound.x + bound.width, bound.y};
+  Vector2 DownLeft = {bound.x, bound.y + bound.height};
+  Vector2 DownRight = {bound.x + bound.width, bound.y + bound.height};
+  Vector2 center = {bound.x + bound.width / 2, bound.y + bound.height / 2};
+  std::vector<Vector2> corners = {TopLeft, TopRight, DownLeft, DownRight};
+  // now rotate all of them
+  for (auto &C : corners) {
+    C = Rotate(C, center, angle);
+  }
+  // find the minx y max x y
+  float minX = corners[0].x, maxX = corners[0].x;
+  float minY = corners[0].y, maxY = corners[0].y;
+  // now find them by looping
+  for (auto &C : corners) {
+    if (C.x < minX)
+      minX = C.x;
+    if (C.x > maxX)
+      maxX = C.x;
+    if (C.y < minY)
+      minY = C.y;
+    if (C.y > maxY)
+      maxY = C.y;
+  }
+  return {minX, minY, maxX - minX, maxY - minY};
+}
+void Stroke::ChangeCenterOfShape(Vector2 nCenter) {
+  Rectangle bound = GetBounds();
+  Vector2 PrevCenter = {bound.x + bound.width / 2, bound.y + bound.height / 2};
+  Vector2 radii = {PrevCenter.x - bound.x, PrevCenter.y - bound.y};
+  // changing the new x , y
+  bound.x = nCenter.x - radii.x;
+  bound.y = nCenter.y - radii.y;
+  MoveElement({bound.x, bound.y});
 }

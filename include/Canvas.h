@@ -1,6 +1,7 @@
 #pragma once
 #include "../include/TextShape.h"
 #include "BoundedShape.h"
+#include "Ellipse.h"
 #include "Frame.h"
 #include "RectangleShape.h"
 #include "Shape.h"
@@ -34,16 +35,36 @@ public:
   bool BeginResize(Vector2 worldMouse, float zoom);
   void UpdateResize(Vector2 worldMouse);
   void EndResize();
+  bool BeginRotation(Vector2 worldMouse, float zoom);
+  void UpdateAngle(Vector2 worldMouse);
+  void EndRotation();
+  Vector2 RotatePoint(Vector2 points, Vector2 center, float angle) const {
+    float angleRad = angle * DEG2RAD;
+    Vector2 d = {points.x - center.x, points.y - center.y};
+    float dx = d.x * std::cos(angleRad) - d.y * std::sin(angleRad);
+    float dy = d.x * std::sin(angleRad) + d.y * std::cos(angleRad);
+    return {dx + center.x, dy + center.y};
+  }
+  bool ClickedONhandle(Vector2 p, float zoom);
+  float GetAngleForFrame() const;
 
 private:
   std::vector<std::unique_ptr<Shape>> shapes;
   std::vector<Rectangle> CopyOfShapes;
   std::vector<Shape *> selected;
-  enum class Mode { None, Resize } mode = Mode::None;
+  enum class Mode { None, Resize, Rotate } mode = Mode::None;
   unsigned edges = 0;
-  void DrawRectangleWiththeBounds(Rectangle Bounds, float zoom) const;
+  void DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,
+                                  float angle) const;
   Rectangle startBounds{};
   // this one is used to fix the bug : WHEN JUST CLICKED ON THE EDGE IT RESIZES
   // EVEN THOUGH NOT DEAGGED
   Vector2 Grab;
+  Vector2 FixedCenter;
+  Vector2 CenterOftheSelectedFrame;
+  float MouseAngleAtStart;
+  std::vector<Vector2> CentersOfEverySelected;
+  std::vector<float> AngleOfEveryShape;
+  float AngleForGroup = 0.0;
+  Rectangle CopyFrame;
 };

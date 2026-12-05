@@ -1,7 +1,13 @@
 #include "../include/Frame.h"
 #include <cmath>
 #include <raylib.h>
-unsigned int SelectionFrame::HitEdges(Vector2 p) const {
+unsigned int SelectionFrame::HitEdges(Vector2 P) const {
+  Vector2 p = P;
+  float centerX = rect.x + rect.width / 2;
+  float centerY = rect.y + rect.height / 2;
+  if (angle != 0) {
+    p = RotatePointInEdgesHit(P, {centerX, centerY}, -angle);
+  }
   // decides if the click is in the X range of the element
   bool InsideX = p.x >= rect.x - range && p.x <= rect.x + rect.width + range;
   // checks if the click is in the y range of the element

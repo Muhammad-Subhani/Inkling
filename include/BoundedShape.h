@@ -13,6 +13,8 @@ public:
   // just place holder means nothing here
   // actually accounted incase of the STROKE
   void BeginResize() override {};
+  Rectangle GetVisualBounds() const override;
+  void ChangeCenterOfShape(Vector2 nCenter) override;
 
 protected:
   Rectangle bound;

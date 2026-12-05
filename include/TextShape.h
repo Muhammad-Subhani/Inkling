@@ -16,7 +16,16 @@ public:
       DrawRectangle((int)pos_.x + w + 2, (int)pos_.y, 2, (int)size_, color);
     }
   }
+  // its for getting the bounds when you have rotated the element not to break
+  // the OG GetBounds so this  is separate utitlity
+  Rectangle GetVisualBounds() const override {
+    return {0, 0, 0, 0};
+  } // impliment this shi DUDU
 
+  // this one also .. what this is doing .. ? so when you try to rotate a whole
+  // chunk which have more than one elements selected you change their bound
+  // center to rotate around the center of the frame
+  void ChangeCenterOfShape(Vector2 nCenter) override {}
   void HandleTyping() {
     int c;
     while ((c = GetCharPressed()) != 0)

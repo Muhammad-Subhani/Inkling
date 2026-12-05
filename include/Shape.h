@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <raylib.h>
 #include <type_traits>
 #include <vector>
@@ -19,6 +20,19 @@ public:
   virtual void MoveElement(Vector2 p) = 0;
   virtual void SetBounds(Rectangle rect) = 0;
   virtual void BeginResize() = 0;
+  float angle = 0;
+  Vector2 Rotate(Vector2 points, Vector2 center, float angle) const {
+    float angleRad = angle * DEG2RAD;
+    Vector2 d = {points.x - center.x, points.y - center.y};
+    float dx = d.x * std::cos(angleRad) - d.y * std::sin(angleRad);
+    float dy = d.x * std::sin(angleRad) + d.y * std::cos(angleRad);
+    return {dx + center.x, dy + center.y};
+  }
+  float GetDistance(Vector2 a, Vector2 b);
+  void SetThickness(float val) { thickness = val; }
+  // this one is for the roatated rectangle
+  virtual Rectangle GetVisualBounds() const = 0;
+  virtual void ChangeCenterOfShape(Vector2 nCenter) = 0;
 
 protected:
   Shape();

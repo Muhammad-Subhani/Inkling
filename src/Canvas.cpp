@@ -1,5 +1,8 @@
 #include "../include/Canvas.h"
+#include "../include/RectangleShape.h"
+#include "rlgl.h"
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <raylib.h>
 #include <utility>
@@ -21,10 +24,13 @@ std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   return nullptr;
 }
 void Canvas::Add(std::unique_ptr<Shape> s) { shapes.push_back(std::move(s)); }
+// Draw the whole canvas
 void Canvas::Draw() const {
   for (const auto &s : shapes)
     s->Draw();
 }
+
+// do the boundary click check for selecting a element
 Shape *Canvas::PickAt(Vector2 p, float range) const {
   for (auto &x : shapes) {
     if (x->Contains(p, range))
@@ -52,17 +58,53 @@ bool CheckMouseINBigSelection(Vector2 p, Rectangle temp) {
           p.y < temp.y + temp.height);
 }
 
+// whole working base here if selected element is one uses its angle otherwise
+// use the AngleForGroup which is computed down below as delAngle
+float Canvas::GetAngleForFrame() const {
+  if (selected.size() == 1)
+    return selected[0]->angle;
+  else if (selected.size() > 1) {
+    return AngleForGroup;
+  } else
+    return 0.0;
+}
 void Canvas::ClearSelected() { selected.clear(); }
 
+// this is small circe o on the 24 px top of the boundary of the element
+// or the group of element this func checks either you have clicked on it or not
+bool Canvas::ClickedONhandle(Vector2 worldMouse, float range) {
+  if (selected.size() == 0)
+    return false;
+  float z = 6.0 / range;
+  SelectionFrame frame(GetSelectionBounds(), z, GetAngleForFrame());
+  Vector2 halfheight_width = {frame.rect.width / 2, frame.rect.height / 2};
+  Vector2 Handle = {frame.rect.x + frame.rect.width / 2, frame.rect.y - 24 / z};
+  if (GetAngleForFrame() != 0)
+    worldMouse = RotatePoint(worldMouse,
+                             {(float)frame.rect.x + frame.rect.width / 2,
+                              (float)frame.rect.y + frame.rect.height / 2},
+                             -GetAngleForFrame());
+  float Distance = std::sqrt(std::pow(worldMouse.x - Handle.x, 2) +
+                             std::pow(worldMouse.y - Handle.y, 2));
+
+  if (Distance <= range) {
+    return true;
+  } else {
+    return false;
+  }
+}
 void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
 
   // clicked the border to resize check
   if (selected.size() >= 1) {
-    SelectionFrame frame(GetSelectionBounds(), 6.0f / range);
+    SelectionFrame frame(GetSelectionBounds(), 6.0f / range,
+                         GetAngleForFrame());
     if (auto val = frame.HitEdges(p)) {
       return;
     }
   }
+  if (ClickedONhandle(p, range))
+    return;
   // cheking for multiple selections
   if (selected.size() > 1) {
     if (!CheckMouseINBigSelection(p, GetWholeARect()))
@@ -74,10 +116,11 @@ void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
   Shape *hitted;
   // what if you are clicking on the selecting body this hanles that
   if (selected.size() == 1) {
-    if (selected[0]->ClickedInBody(p))
+    if (selected[0]->ClickedInBody(p)) {
       hitted = selected[0];
-    else
+    } else {
       ClearSelected();
+    }
     return;
   }
 
@@ -101,41 +144,78 @@ void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
 
 // this will give a rectangle enclosing all selected shapes
 Rectangle Canvas::GetWholeARect() const {
-  float minX = selected[0]->GetBounds().x;
-  float maxX = selected[0]->GetBounds().x + selected[0]->GetBounds().width;
-  float minY = selected[0]->GetBounds().y;
-  float maxY = selected[0]->GetBounds().y + selected[0]->GetBounds().height;
+  float minX = selected[0]->GetVisualBounds().x;
+  float maxX =
+      selected[0]->GetVisualBounds().x + selected[0]->GetVisualBounds().width;
+  float minY = selected[0]->GetVisualBounds().y;
+  float maxY =
+      selected[0]->GetVisualBounds().y + selected[0]->GetVisualBounds().height;
   for (auto &x : selected) {
-    if (x->GetBounds().x + x->GetBounds().width > maxX)
-      maxX = x->GetBounds().x + x->GetBounds().width;
-    if (x->GetBounds().x < minX)
-      minX = x->GetBounds().x;
-    if (x->GetBounds().y + x->GetBounds().height > maxY)
-      maxY = x->GetBounds().y + x->GetBounds().height;
-    if (x->GetBounds().y < minY)
-      minY = x->GetBounds().y;
+    if (x->GetVisualBounds().x + x->GetVisualBounds().width > maxX)
+      maxX = x->GetVisualBounds().x + x->GetVisualBounds().width;
+    if (x->GetVisualBounds().x < minX)
+      minX = x->GetVisualBounds().x;
+    if (x->GetVisualBounds().y + x->GetVisualBounds().height > maxY)
+      maxY = x->GetVisualBounds().y + x->GetVisualBounds().height;
+    if (x->GetVisualBounds().y < minY)
+      minY = x->GetVisualBounds().y;
   }
   return {minX, minY, maxX - minX, maxY - minY};
 }
 
 // the rectangle with the 4 bounds
-void Canvas::DrawRectangleWiththeBounds(Rectangle Bounds, float zoom) const {
-  const Color SEL = {150, 145, 255, 255};
-  Color windowColor = {18, 18, 18, 255};
+void Canvas::DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,
+                                        float angle) const {
+  // const Color SEL = {150, 145, 255, 255};
+  // Color windowColor = {18, 18, 18, 255};
   Rectangle r = Bounds;
-  DrawRectangleLinesEx(r, 1.5f / zoom, SEL);
+  // Vector2 center = {r.x+r.width/2 , r.y+r.height/2};
+  // // DrawRectangleLinesEx(r, 1.5f / zoom, SEL);
+  // RecatngleShape border({.x = r.x, .y = r.y},
+  //                       {.x = r.x + r.width, .y = r.y + r.height});
+  // border.angle = selected[0]->angle;
+  // border.Draw();
+  // Vector2 pts = RotatePoint(Handle,center,  selected[0]->angle);
+  // DrawCircleLinesEx(Handle,5,1, SEL );
+  // const float size = 6.0f / zoom; // 8 screen pixels, in world units
+  // Vector2 corners[4] = {{r.x, r.y},
+  //                       {r.x + r.width, r.y},
+  //                       {r.x, r.y + r.height},
+  //                       {r.x + r.width, r.y + r.height}};
+  // for (Vector2 c : corners) {
+  //   Rectangle h = {c.x - size / 2, c.y - size / 2, size, size};
+  //   DrawRectangleRounded(h, 0.3f, 4,
+  //                        windowColor); // fill hides the frame line under it
+  //   DrawRectangleRoundedLines(h, 0.3, 4, SEL);
+  // }
+  const Color SEL = {150, 145, 255, 255};
+  const Color windowColor = {18, 18, 18, 255};
+  const float size = 6.0f / zoom;
+  const float hw = r.width / 2, hh = r.height / 2;
+  const Vector2 c = {r.x + hw, r.y + hh};
+  // this is the rgl component thing  its similar to the camera used it for
+  // rotating the boundary primary one with the handle Save the current 2D world
+  rlPushMatrix();
+  // move the specified portion to the frame origin to 0,0
+  rlTranslatef(c.x, c.y, 0);
+  // now the things which are in frame rotate them
+  rlRotatef(angle, 0, 0, 1);
+  // afterwards the screen frame center is 0,0
+  // so you draw thinsg using the hh which is half height and hw half width
+  // everything below is in LOCAL coordinates, (0,0) = frame center
+  DrawRectangleLinesEx({-hw, -hh, r.width, r.height}, 1.5f / zoom, SEL);
 
-  const float size = 6.0f / zoom; // 8 screen pixels, in world units
-  Vector2 corners[4] = {{r.x, r.y},
-                        {r.x + r.width, r.y},
-                        {r.x, r.y + r.height},
-                        {r.x + r.width, r.y + r.height}};
-  for (Vector2 c : corners) {
-    Rectangle h = {c.x - size / 2, c.y - size / 2, size, size};
-    DrawRectangleRounded(h, 0.3f, 4,
-                         windowColor); // fill hides the frame line under it
-    DrawRectangleRoundedLines(h, 0.3, 4, SEL);
+  Vector2 corners[4] = {{-hw, -hh}, {hw, -hh}, {-hw, hh}, {hw, hh}};
+  for (Vector2 p : corners) {
+    Rectangle h = {p.x - size / 2, p.y - size / 2, size, size};
+    DrawRectangleRounded(h, 0.3f, 4, windowColor);
+    DrawRectangleRoundedLines(h, 0.3f, 4, SEL);
   }
+  Vector2 rot = {0, -hh - 24.0f / zoom}; // rotation handle, above top edge
+  DrawCircleV(rot, 5.0f / zoom, windowColor);
+  DrawCircleLinesV(rot, 5.0f / zoom, SEL);
+  // save the frame in the original world
+  rlPopMatrix();
 }
 
 // draws plane boundary or call the shape with the 4 separate edges
@@ -145,24 +225,42 @@ void Canvas::DrawBoundaries(float zoom) const {
   const Color SEL = {150, 145, 255, 255}; // Excalidraw-ish violet
   const float PAD = 6.0f / zoom;
   float thickness = 1.5f / zoom;
-  SelectionFrame frame(GetSelectionBounds(), zoom);
-  DrawRectangleWiththeBounds(frame.GetRect(), zoom);
+  SelectionFrame frame(GetSelectionBounds(), zoom, GetAngleForFrame());
+  DrawRectangleWiththeBounds(frame.GetRect(), zoom, GetAngleForFrame());
+  // this portion manually draws the inner boundaries when you selectd more than
+  // one thing its necessary to roatte them with the angle of the shape other
+  // wise in group rotation this will roatate separately
   if (selected.size() > 1) {
-    for (const Shape *s : selected) {
+    for (auto &s : selected) {
       Rectangle b = s->GetBounds();
-      Rectangle box = {b.x - PAD, b.y - PAD, b.width + 2 * PAD,
-                       b.height + 2 * PAD};
-      DrawRectangleLinesEx(box, thickness, SEL);
+      Rectangle bound = {b.x - PAD, b.y - PAD, b.width + 2 * PAD,
+                         b.height + 2 * PAD};
+      Vector2 center = {bound.x + (bound.width) / 2,
+                        bound.y + (bound.height) / 2};
+      Vector2 TopLeft = RotatePoint({bound.x, bound.y}, center, s->angle),
+              TopRight = RotatePoint({bound.x + bound.width, bound.y}, center,
+                                     s->angle);
+      Vector2 DownLeft = RotatePoint({bound.x, bound.y + bound.height}, center,
+                                     s->angle),
+              DownRight =
+                  RotatePoint({bound.x + bound.width, bound.y + bound.height},
+                              center, s->angle);
+      DrawLineEx(TopLeft, TopRight, thickness, SEL);
+      DrawLineEx(DownLeft, DownRight, thickness, SEL);
+      DrawLineEx(TopLeft, DownLeft, thickness, SEL);
+      DrawLineEx(TopRight, DownRight, thickness, SEL);
     }
   }
 }
-
-// this part runs that will tell wether SelectionMarquee is enclsoing the shape
-// completely or not
+// NOTE THAT GetVisualBounds is the bound that is considering the roatation
+// rectangle or shape is enclosed in it or not this part runs that will tell
+// wether SelectionMarquee is enclsoing the shape completely or not
 void Canvas::CheckForEnclosingShapes(Rectangle temp) {
+  if (temp.width == 0 || temp.height == 0)
+    return;
   selected.clear();
   for (auto &x : shapes) {
-    Rectangle shapeBounds = x->GetBounds();
+    Rectangle shapeBounds = x->GetVisualBounds();
     if (temp.x <= shapeBounds.x &&
         temp.x + temp.width >= shapeBounds.width + shapeBounds.x &&
         temp.y <= shapeBounds.y &&
@@ -184,6 +282,8 @@ void Canvas::MoveAllSelectedTogether(Vector2 p) {
 // used in moving when more than one shapes
 std::vector<Vector2> Canvas::LocationOfEachElementInbounds() {
   std::vector<Vector2> ans;
+  // dont use GetVisualBounds here otherwise the movement of the selected part
+  // will go on in inccraesing the height somehow i dont knwo Y
   Rectangle temp = GetWholeARect();
   for (auto &s : selected) {
     ans.push_back(
@@ -205,25 +305,27 @@ Rectangle Canvas::GetWorldBound() const {
   Rectangle temp;
   if (shapes.size() == 0)
     return {0, 0, 0, 0};
-  temp = shapes[0]->GetBounds();
+  temp = shapes[0]->GetVisualBounds();
   for (auto &s : shapes) {
-    temp = GetUnionRectangleCAn(temp, s->GetBounds());
+    temp = GetUnionRectangleCAn(temp, s->GetVisualBounds());
   }
   return temp;
 }
 
 void Canvas::DrawMiniMap() const {
   for (auto &s : shapes) {
-    DrawRectangleRec(s->GetBounds(), WHITE);
+    DrawRectangleRec(s->GetVisualBounds(), WHITE);
   }
 }
 
 Rectangle Canvas::GetSelectionBounds() const {
   if (selected.size() == 1)
     return selected[0]->GetBounds();
-  else if (selected.size() > 1)
+  else if (selected.size() > 1) {
+    if (mode == Mode::Rotate)
+      return CopyFrame;
     return GetWholeARect();
-  else
+  } else
     return {0, 0, 0, 0};
 }
 // this will run after the check when you have clicked on the boundaries
@@ -235,8 +337,9 @@ Rectangle Canvas::GetSelectionBounds() const {
 bool Canvas::BeginResize(Vector2 worldMouse, float zoom) {
 
   if (selected.size() > 0) {
-    SelectionFrame newFrame(GetSelectionBounds(), zoom);
+    SelectionFrame newFrame(GetSelectionBounds(), zoom, GetAngleForFrame());
     int val = newFrame.HitEdges(worldMouse);
+    // necesaries copies are made inorder to do correct resizing and rotation
     if (val != 0) {
       CopyOfShapes.clear();
       for (auto &s : selected) {
@@ -246,10 +349,17 @@ bool Canvas::BeginResize(Vector2 worldMouse, float zoom) {
       edges = val;
       Rectangle Element = GetSelectionBounds();
       startBounds = Element;
+      // used for roatation
+      FixedCenter = {Element.x + Element.width / 2,
+                     Element.y + Element.height / 2};
       float ex = (edges & SelectionFrame::LEFT) ? Element.x
                                                 : Element.x + Element.width;
       float ey = (edges & SelectionFrame::TOP) ? Element.y
                                                : Element.y + Element.height;
+      // since the stroing of the shapes is in local points its the roatation
+      // angle that make them look roatated so inordder to accoomodate correct
+      // calculation you have to unroatte the mouse the same angle
+      worldMouse = RotatePoint(worldMouse, FixedCenter, -GetAngleForFrame());
       Grab = {worldMouse.x - ex, worldMouse.y - ey};
       mode = Mode::Resize;
       return true;
@@ -260,6 +370,7 @@ bool Canvas::BeginResize(Vector2 worldMouse, float zoom) {
 }
 
 void Canvas::UpdateResize(Vector2 worldMouse) {
+
   if (mode != Mode::Resize)
     return;
   // you need to find the exact point to start increasing the height
@@ -267,7 +378,14 @@ void Canvas::UpdateResize(Vector2 worldMouse) {
   // effect will do like the click is on the edge of the shape so you feel no
   // change in the shape when clicked otherwise you ll witness a sudden change
   // in the dimensions of element
-  Vector2 p = {worldMouse.x - Grab.x, worldMouse.y - Grab.y};
+  // the Same reason to unroatate the mouse because you will always do
+  // calculation in loccal not rotated version
+  Vector2 p = worldMouse;
+  if (GetAngleForFrame() != 0) {
+    p = RotatePoint(p, FixedCenter, -GetAngleForFrame());
+  }
+
+  p = {p.x - Grab.x, p.y - Grab.y};
   // the new rectangle with the updated shape
   Rectangle Nrect = SelectionFrame::ApplyResizing(startBounds, edges, p);
   // at the very start of resizing when you click you must must have the
@@ -302,11 +420,88 @@ void Canvas::UpdateResize(Vector2 worldMouse) {
     float y0 = Nrect.y + newPointY * Nrect.height,
           y1 = Nrect.y + newPointY2 * Nrect.height;
 
-    // here the biggest catch is that you must allow the -ve width and height
-    // they will flip the rectangle horizontally or vertically raylib does this
-    // so no need to think of the flipping logic
-    selected[i]->SetBounds({x0, y0, x1 - x0, y1 - y0}); // signed box
+    // rotat6ion accomnodation part here
+    // *WHAT THIS DO ...
+    // this fix avoids teh shape to roam of bubbles when you try to rotate a
+    // shape basically after resizing you get a new center in order to get
+    // correct results you have to roatate it also to FixedCenter which is OG
+    // shapes center OR OG groups center
+    Vector2 Localcenter = {x0 + (x1 - x0) / 2, y0 + (y1 - y0) / 2};
+    Vector2 width_height = {x1 - x0, y1 - y0};
+    Localcenter = RotatePoint(Localcenter, FixedCenter, GetAngleForFrame());
+    x0 = Localcenter.x - width_height.x / 2;
+    y0 = Localcenter.y - width_height.y / 2;
+    // **after this the center is roatated or translated using the center and
+    // the radii built new LOCAL shape ans call resizing here the biggest catch
+    // is that you must allow the -ve width and height they will flip the
+    // rectangle horizontally or vertically raylib does this so no need to think
+    // of the flipping logic
+    selected[i]->SetBounds(
+        {x0, y0, width_height.x, width_height.y}); // signed box
   }
 }
 // when you done resizing change the mod
 void Canvas::EndResize() { mode = Mode::None; }
+
+// Rotation Part
+bool Canvas::BeginRotation(Vector2 worldMouse, float range) {
+  if (selected.size() == 0)
+    return false;
+  if (ClickedONhandle(worldMouse, range)) {
+    if (selected.size() > 1) {
+      // all the necessary Group or shape info needed in order to make correct
+      // roattion
+      CopyFrame = GetWholeARect();
+      Rectangle temp = GetSelectionBounds();
+      CenterOftheSelectedFrame = {temp.x + temp.width / 2,
+                                  temp.y + temp.height / 2};
+      Vector2 d = {worldMouse.x - CenterOftheSelectedFrame.x,
+                   worldMouse.y - CenterOftheSelectedFrame.y};
+      MouseAngleAtStart = std::atan2(d.y, d.x) * RAD2DEG + 90;
+      // stroing ecnter of each shape
+      CentersOfEverySelected.clear();
+      AngleOfEveryShape.clear();
+      for (auto &s : selected) {
+        Vector2 center = {s->GetBounds().x + s->GetBounds().width / 2,
+                          s->GetBounds().y + s->GetBounds().height / 2};
+        CentersOfEverySelected.push_back(center);
+        AngleOfEveryShape.push_back(s->angle);
+      }
+    }
+    mode = Mode::Rotate;
+    return true;
+  } else {
+    mode = Mode::None;
+    return false;
+  }
+}
+void Canvas::UpdateAngle(Vector2 worldMouse) {
+  if (selected.size() == 0)
+    return;
+  Vector2 mouse = worldMouse;
+  if (selected.size() == 1) {
+    Rectangle temp = GetSelectionBounds();
+    Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};
+    Vector2 d = {mouse.x - center.x, mouse.y - center.y};
+    selected[0]->angle = std::atan2(d.y, d.x) * RAD2DEG + 90;
+  } else {
+    Vector2 d = {mouse.x - CenterOftheSelectedFrame.x,
+                 mouse.y - CenterOftheSelectedFrame.y};
+    float Angle1 = std::atan2(d.y, d.x) * RAD2DEG + 90;
+    float delAngle = Angle1 - MouseAngleAtStart;
+    AngleForGroup = delAngle;
+    // loop over the array rotate the center of every shape about the Center of
+    // selection frame and add delta andle to their angle
+    for (size_t i = 0; i < selected.size(); i++) {
+      Vector2 Ncenter = CentersOfEverySelected[i];
+      Ncenter = RotatePoint(Ncenter, CenterOftheSelectedFrame, delAngle);
+      float Nangle = AngleOfEveryShape[i] + delAngle;
+      selected[i]->angle = Nangle;
+      selected[i]->ChangeCenterOfShape(Ncenter);
+    }
+  }
+}
+void Canvas::EndRotation() {
+  mode = Mode::None;
+  AngleForGroup = 0;
+}

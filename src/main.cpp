@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <ostream>
 #include <raylib.h>
 #include <vector>
 Rectangle GetUnionRectangle(Rectangle a, Rectangle b) {
@@ -119,6 +120,7 @@ int main() {
           canvas.Add(std::move(activeText));
         activeText.reset(); // discards empty text
       };
+  bool Rotation = false;
   while (!WindowShouldClose()) {
     SetExitKey(KEY_NULL);
 
@@ -269,6 +271,7 @@ int main() {
             Resizing = true;
           else
             Resizing = false;
+          std::cout << " after this Resizing is " << Resizing << std::endl;
         }
         // setting the pivot  the selected shape in order to move it
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
@@ -289,6 +292,14 @@ int main() {
             DragForMOve = true;
           }
         }
+        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
+            canvas.GetSizeOfselected() >= 1 &&
+            MainBar.GetPressed() == TOOL_SELECT && !Resizing) {
+          if (canvas.BeginRotation(WorldMouse, 6.0 / Zoom))
+            Rotation = true;
+          else
+            Rotation = false;
+        }
       }
     }
     // this portion is for typing the text in the text shape
@@ -305,9 +316,16 @@ int main() {
     if (IsMouseButtonDown(MOUSE_LEFT_BUTTON) &&
         MainBar.GetPressed() == TOOL_SELECT && Resizing &&
         canvas.GetSizeOfselected() >= 1) {
+      std::cout << "inhere " << std::endl;
       canvas.UpdateResize(WorldMouse);
     }
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && DragForMOve && !Resizing) {
+    if (IsMouseButtonDown(MOUSE_LEFT_BUTTON) &&
+        MainBar.GetPressed() == TOOL_SELECT && Rotation &&
+        canvas.GetSizeOfselected() >= 1 && !Resizing) {
+      canvas.UpdateAngle(WorldMouse);
+    }
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && DragForMOve && !Resizing &&
+        !Rotation) {
       // Vector2 mouse = GetMousePosition();
       if (WorldMouse.x != prev.x || WorldMouse.y != prev.y) {
         prev = WorldMouse;
@@ -334,6 +352,12 @@ int main() {
       Resizing = false;
       canvas.EndResize();
     }
+    if (MainBar.GetPressed() == TOOL_SELECT &&
+        canvas.GetSizeOfselected() >= 1 &&
+        IsMouseButtonReleased(MOUSE_LEFT_BUTTON) && Rotation) {
+      Rotation = false;
+      canvas.EndRotation();
+    }
     if (MainBar.GetPressed() == TOOL_PENCIL && activeStroke &&
         IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
       if (MainBar.GetPressed() == TOOL_PENCIL)
@@ -356,7 +380,7 @@ int main() {
       activeStroke->Draw();
     if (activeText) // for text shape drawing and typing
       activeText->Draw();
-    if (dragging && !DragForMOve && !Resizing) {
+    if (dragging && !DragForMOve && !Resizing && !Rotation) {
       if (MainBar.GetPressed() == TOOL_SELECT) {
         Rectangle fresh = MakeShape(current, origin, WorldMouse)->GetBounds();
         canvas.CheckForEnclosingShapes(fresh);
