@@ -2,15 +2,13 @@
 #include "RectangleShape.h"
 #include "Shape.h"
 #include "ShapeFactory.h"
+#include "TextShape.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
 #include <raylib.h>
 #include <vector>
-#include <../include/TextShape.h>
-#include <memory>
 
-class Textshape;
 class Canvas {
 public:
   bool EraseAt(Vector2 p);
@@ -32,7 +30,15 @@ public:
   Rectangle GetUnionRectangleCAn(Rectangle a, Rectangle b) const;
   void DrawMiniMap() const;
 
+  // text editing: the text being edited lives here, outside `shapes`,
+  // until it is committed
+  bool IsEditingText() const { return activeText != nullptr; }
+  void TextClick(Vector2 world); // click with the text tool
+  void UpdateText();             // typing + Esc to commit
+  void CommitText();             // finish editing
+
 private:
   std::vector<std::unique_ptr<Shape>> shapes;
   std::vector<Shape *> selected;
+  std::unique_ptr<TextShape> activeText;
 };
