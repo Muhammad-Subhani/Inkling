@@ -14,6 +14,7 @@
 
 class Canvas {
 public:
+  bool EraseAt(Vector2 p, float range); // Eraser tool (range = hit tolerance, world units)
   std::unique_ptr<TextShape> TakeText(Vector2 p);
   void Add(std::unique_ptr<Shape> s);
   void Draw() const;
@@ -48,10 +49,18 @@ public:
   bool ClickedONhandle(Vector2 p, float zoom);
   float GetAngleForFrame() const;
 
+  // text editing: the text being edited lives here, outside `shapes`,
+  // until it is committed
+  bool IsEditingText() const { return activeText != nullptr; }
+  void TextClick(Vector2 world); // click with the text tool
+  void UpdateText();             // typing + Esc to commit
+  void CommitText();             // finish editing
+
 private:
   std::vector<std::unique_ptr<Shape>> shapes;
   std::vector<Rectangle> CopyOfShapes;
   std::vector<Shape *> selected;
+  std::unique_ptr<TextShape> activeText;
   enum class Mode { None, Resize, Rotate } mode = Mode::None;
   unsigned edges = 0;
   void DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,

@@ -9,6 +9,23 @@
 #include <utility>
 #include <vector>
 
+// Eraser tool: removes every shape hit at p (range = hit tolerance in world units)
+bool Canvas::EraseAt(Vector2 p, float range) {
+  bool any = false;
+  for (size_t i = shapes.size(); i-- > 0;) { // backwards so erase() doesn't skip elements
+    if (shapes[i]->Contains(p, range)) {
+      Shape *raw = shapes[i].get();
+      // erase-remove idiom: std::remove shifts the elements that are not `raw`
+      // to the front and returns the new logical end; erase() then chops the tail
+      selected.erase(std::remove(selected.begin(), selected.end(), raw),
+                     selected.end());   // no dangling pointer in selected
+      shapes.erase(shapes.begin() + i); // unique_ptr frees the shape
+      any = true;
+    }
+  }
+  return any;
+}
+
 std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   for (size_t i = shapes.size(); i-- > 0;) { // topmost first
     TextShape *t = dynamic_cast<TextShape *>(shapes[i].get());
@@ -24,11 +41,49 @@ std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   }
   return nullptr;
 }
+
+// ---- text editing: the text being edited lives in activeText until committed
+void Canvas::TextClick(Vector2 world) {
+  // clicking inside the text being edited just moves the caret
+  if (activeText && activeText->Contains(world, 0.0f)) {
+    activeText->SetCursorFromClick(world);
+    return;
+  }
+  CommitText();
+  while (GetCharPressed() != 0) {
+  } // drop keys typed before the click
+  activeText = TakeText(world); // existing text under the mouse?
+  if (activeText) {
+    activeText->SetEditing(true);
+    activeText->SetCursorFromClick(world);
+  } else {
+    activeText = std::make_unique<TextShape>(world);
+  }
+}
+
+void Canvas::UpdateText() {
+  if (activeText)
+    activeText->HandleTyping();
+  if (IsKeyPressed(KEY_ESCAPE))
+    CommitText();
+}
+
+void Canvas::CommitText() {
+  if (!activeText)
+    return;
+  activeText->SetEditing(false);
+  if (!activeText->Empty())
+    shapes.push_back(std::move(activeText));
+  activeText.reset(); // empty text is discarded
+}
+
 void Canvas::Add(std::unique_ptr<Shape> s) { shapes.push_back(std::move(s)); }
 // Draw the whole canvas
 void Canvas::Draw() const {
   for (const auto &s : shapes)
     s->Draw();
+  if (activeText) // the text being edited, with its blinking caret
+    activeText->Draw();
 }
 
 // do the boundary click check for selecting a element
