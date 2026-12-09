@@ -17,7 +17,11 @@ bool ToolToShape(int tool, ShapeType &out) {
   case TOOL_ARROW:
     out = ShapeType::Arrow;
     return true;
+
+  case TOOL_LINE:
+    out = ShapeType::Line;
+    return true;
   }
 
-  return false; // hand, aren't shapes yet
+  return false; // hand, arrow, etc. aren't shapes yet
 }

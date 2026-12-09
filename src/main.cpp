@@ -1,6 +1,7 @@
 #include "../include/Bar.h"
 #include "../include/Button.h"
 #include "../include/Canvas.h"
+#include "../include/Eraser.h"
 #include "../include/Icons.h"
 #include "../include/Logo.h"
 #include "../include/MiniMap.h"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <iostream>
 #include <memory>
 #include <ostream>
 #include <raylib.h>
@@ -51,6 +53,7 @@ int main() {
       "Text - T",    "Magic wand - K", "Eraser - E"};
 
   Canvas canvas;
+  Eraser eraser;
   Twinkle twinkle;
   bool runForOneTime = 1;
   Vector2 Camera_Target = {0, 0};
@@ -108,22 +111,6 @@ int main() {
   Logo logo(icons.Get(TOOL_PENCIL));
   ZoomIndicator zoomIndicator;
   zoomIndicator.UpdateLayout(Zoom);
-  std::unique_ptr<TextShape> activeText;
-  //[&] is a lambda capture that allows the lambda to access variables from the
-  // surrounding scope by reference.
-  // This means that any changes made to these variables within the lambda will
-  // affect the original variables outside of it. In this case, it allows the
-  // lambda to access and modify activeText, canvas, and other variables defined
-  // in the main function.
-  auto commitText =
-      [&]() { // commit the active text shape to the canvas and discard it
-        if (!activeText)
-          return;
-        activeText->SetEditing(false);
-        if (!activeText->Empty())
-          canvas.Add(std::move(activeText));
-        activeText.reset(); // discards empty text
-      };
   bool Rotation = false;
   while (!WindowShouldClose()) {
     SetExitKey(KEY_NULL);
@@ -169,8 +156,9 @@ int main() {
     // this is the mouse coords needed for the actual infiinte world
     Vector2 WorldMouse = GetScreenToWorld2D(mouse, camera);
     if (!dragging &&
-        !activeText) { // don't switch tools mid-drag plus ensure typing isn't
-                       // interrupted by pressing below mentioned keys
+        !canvas.IsEditingText()) { // don't switch tools mid-drag plus ensure
+                                   // typing isn't interrupted by pressing
+                                   // below mentioned keys
       if (IsKeyPressed(KEY_H))
         MainBar.ChangePressed(TOOL_HAND);
       if (IsKeyPressed(KEY_V))
@@ -209,7 +197,6 @@ int main() {
                   mouse.x <= MainBar.GetOrigin().x + MainBar.GetDimension().x &&
                   mouse.y >= MainBar.GetOrigin().y &&
                   mouse.y <= MainBar.GetOrigin().y + MainBar.GetDimension().y);
-
     // checks three things
     // if the click is under the bar it means youve tried to change the tool
     // you are trying to draw a thing so set the origin
@@ -220,7 +207,7 @@ int main() {
       // if there is a click on the bar its the status change
       // when not then it means the things getting drawn
       if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator)) {
-        commitText(); // commit any active text shape when clicking on UI
+        canvas.CommitText(); // finish any text being edited when clicking on UI
         Rectangle barRect = {MainBar.GetOrigin().x, MainBar.GetOrigin().y,
                              MainBar.GetDimension().x,
                              MainBar.GetDimension().y};
@@ -247,25 +234,13 @@ int main() {
           std::cout << " ArrowAhndlesClicked " << ArrowAhndlesClicked
                     << std::endl;
         }
-        if (MainBar.GetPressed() == TOOL_TEXT) {
-          if (activeText && activeText->Contains(WorldMouse, 0.0f)) {
-            activeText->SetCursorFromClick(
-                WorldMouse); // clicking inside the text you're editing just
-                             // moves the cursor
-          } else {
-            commitText();
-            while (GetCharPressed() != 0) {
-            }
-            activeText =
-                canvas.TakeText(WorldMouse); // existing text under the mouse?
-            if (activeText) {
-              activeText->SetEditing(true);
-              activeText->SetCursorFromClick(WorldMouse);
-            } else {
-              activeText = std::make_unique<TextShape>(WorldMouse);
-            }
-          }
-        }
+
+        if (MainBar.GetPressed() == TOOL_TEXT)
+          canvas.TextClick(WorldMouse);
+
+        if (MainBar.GetPressed() == TOOL_ERASER)
+          eraser.Begin(canvas, WorldMouse, Zoom);
+
         // this is a case for pencil stroke
         if (MainBar.GetPressed() == TOOL_PENCIL) {
           activeStroke = std::make_unique<Stroke>();
@@ -327,11 +302,8 @@ int main() {
         }
       }
     }
-    // this portion is for typing the text in the text shape
-    if (activeText)
-      activeText->HandleTyping();
-    if (IsKeyPressed(KEY_ESCAPE))
-      commitText();
+    // typing into the text being edited + Esc to finish it
+    canvas.UpdateText();
 
     // For the twinkle
 
@@ -360,6 +332,14 @@ int main() {
     // adding the stroke in the canvas array
     if (activeStroke && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
       activeStroke->AddPoint(WorldMouse);
+
+    // eraser: sweep while the button is held, stop on release
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
+        MainBar.GetPressed() == TOOL_ERASER)
+      eraser.Update(canvas, WorldMouse, Zoom);
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+      eraser.End();
+
     // moving the slected shape through dragging
     if (IsMouseButtonDown(MOUSE_LEFT_BUTTON) &&
         MainBar.GetPressed() == TOOL_SELECT && Resizing &&
@@ -444,17 +424,20 @@ int main() {
     BeginDrawing();
     ClearBackground(windowColor);
     BeginMode2D(camera);
-    canvas.Draw();
+    canvas.Draw(); // also draws the text being edited
     canvas.DrawBoundaries(Zoom);
     if (ArrowAhndlesClicked)
       canvas.SelectedArrow->DrawHandlesofArrow();
+
     if (twinkle.notEmpty()) {
       twinkle.Draw();
     }
     if (activeStroke)
       activeStroke->Draw();
-    if (activeText) // for text shape drawing and typing
-      activeText->Draw();
+
+    if (MainBar.GetPressed() == TOOL_ERASER &&
+        !IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator))
+      eraser.DrawCursor(WorldMouse, Zoom);
     if (dragging && !DragForMOve && !Resizing && !Rotation &&
         !ArrowAhndlesClicked) {
       if (MainBar.GetPressed() == TOOL_SELECT) {
