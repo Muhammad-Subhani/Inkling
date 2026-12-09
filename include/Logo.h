@@ -3,20 +3,18 @@
 
 class Logo {
   Texture2D texture{};
-  Font font{};
   Rectangle bounds{};
-  float imageWidth = 0.0f;
-  bool ownsTexture = false;
-  bool ownsFont = false;
+  float iconSize = 18.0f;
 
 public:
-  explicit Logo(Texture2D fallbackIcon);
-  ~Logo();
+  explicit Logo(Texture2D pencilIcon);
+  ~Logo() = default;
 
   Logo(const Logo &) = delete;
   Logo &operator=(const Logo &) = delete;
 
   void Draw() const;
   bool Contains(Vector2 point) const;
-  void Unload();
+  Rectangle GetBounds() const { return bounds; }
+  void Unload() {}
 };
