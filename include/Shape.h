@@ -13,6 +13,7 @@ public:
   // the Draw with out = 0 in the Shape you cant figure ouit why nothing is
   // happening = 0 gives the error telling you that no Draw is implemented
   virtual void Draw() const = 0;
+  virtual void DrawMiniMap(float miniZoom, Color fillColor) const = 0;
   int GetId() const { return _id; };
   virtual bool Contains(Vector2 p, float range) const = 0;
   virtual Rectangle GetBounds() const = 0;

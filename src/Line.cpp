@@ -12,6 +12,16 @@ void Line::Draw() const {
   DrawLineEx(Rotate(a_, c, angle), Rotate(b_, c, angle), thickness, color);
 }
 
+void Line::DrawMiniMap(float miniZoom, Color fillColor) const {
+  Vector2 c = Center();
+  Vector2 pa = Rotate(a_, c, angle);
+  Vector2 pb = Rotate(b_, c, angle);
+  float t = std::max(thickness, 3.0f / std::max(miniZoom, 1e-4f));
+  DrawLineEx(pa, pb, t, fillColor);
+  DrawCircleV(pa, t * 0.5f, fillColor);
+  DrawCircleV(pb, t * 0.5f, fillColor);
+}
+
 bool Line::Contains(Vector2 p, float range) const {
   Vector2 q = p;
   if (angle != 0)

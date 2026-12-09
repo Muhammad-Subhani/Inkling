@@ -1,6 +1,24 @@
 #include "../include/RectangleShape.h"
+#include "rlgl.h"
+#include <algorithm>
 #include <cstdlib>
 #include <raylib.h>
+
+void RecatngleShape::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  Rectangle r = GetBounds();
+  if (r.width <= 0.0f || r.height <= 0.0f)
+    return;
+  Vector2 c = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+  float minDim = std::min(r.width, r.height);
+  float radius = std::min(12.0f, minDim * 0.25f);
+  float roundness = (minDim > 0.0f) ? (radius / (minDim * 0.5f)) : 0.0f;
+  rlPushMatrix();
+  rlTranslatef(c.x, c.y, 0.0f);
+  rlRotatef(angle, 0.0f, 0.0f, 1.0f);
+  DrawRectangleRounded({-r.width * 0.5f, -r.height * 0.5f, r.width, r.height},
+                       roundness, 8, fillColor);
+  rlPopMatrix();
+}
 void RecatngleShape::Draw() const {
   //  DrawRectangleLinesEx(bound, thickness, color);
   // for accomodating angle manually drawing the rect

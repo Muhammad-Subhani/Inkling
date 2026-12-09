@@ -1,29 +1,34 @@
 #pragma once
 #include "./Canvas.h"
-#include "RectangleShape.h"
 #include "raylib.h"
+#include <cstdint>
+
 class MiniMap {
-  // Actual Rectangle for minimap
-  Rectangle miniWindow;
-  // actuall visisble screen
-  Rectangle viewport;
-  // the rectangle having all the shapes drawn
-  Rectangle AllShapes;
-  // resulting recatngle you will see as the minimap
-  Rectangle UnionWindow;
-  // camera
-  Camera2D miniCam;
-  Color miniWindowColor = {35, 35, 41, 255};
-  const Color WINDOW_FILL = {64, 62, 106, 50};
+  Rectangle miniWindow{};
+  Rectangle viewport{};
+  Rectangle AllShapes{};
+  Rectangle UnionWindow{};
+  Camera2D miniCam{};
+
+  mutable RenderTexture2D cacheTarget{};
+  mutable bool needsRedraw = true;
+  uint64_t lastDigest = 0;
+  Rectangle lastViewport{};
+  Rectangle lastUnion{};
+  float lastMiniZoom = 0.0f;
+  bool draggingNav = false;
 
 public:
-  // making the window
   MiniMap(Vector2 cords, float height, float width);
-  // update portion where you make the offset , target and decide the zoom
+  ~MiniMap();
+
+  MiniMap(const MiniMap &) = delete;
+  MiniMap &operator=(const MiniMap &) = delete;
+
   void Update(const Canvas &canvas, const Camera2D &camera,
               Vector2 &Camera_Target);
-  // this will tell either you have cliked in the minimap
   bool IsPointINMinimap(Vector2 p) const;
   void Draw(const Canvas &canvas) const;
   void SetHeightOFMiniScreen(Vector2 p);
+  void Unload();
 };

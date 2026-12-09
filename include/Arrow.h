@@ -7,6 +7,7 @@ class Arrow : public BoundedShape {
 public:
   Arrow(Vector2 A, Vector2 B);
   void Draw() const override;
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
   bool Contains(Vector2 p, float range) const override;
   bool ClickedInBody(Vector2 p) const override;
   void MoveElement(Vector2 p) override;

@@ -3,6 +3,23 @@
 #include <cstdlib>
 #include <raylib.h>
 #include <vector>
+
+void Ellipse::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  if (bound.width <= 0.0f || bound.height <= 0.0f)
+    return;
+  float rx = bound.width * 0.5f;
+  float ry = bound.height * 0.5f;
+  Vector2 c = {bound.x + rx, bound.y + ry};
+  constexpr int SEGS = 32;
+  Vector2 pts[SEGS + 2];
+  pts[0] = c;
+  for (int i = 0; i <= SEGS; ++i) {
+    float rad = -2.0f * PI * (float)i / (float)SEGS;
+    pts[i + 1] =
+        Rotate({c.x + rx * std::cos(rad), c.y + ry * std::sin(rad)}, c, angle);
+  }
+  DrawTriangleFan(pts, SEGS + 2, fillColor);
+}
 void Ellipse::Draw() const {
   // DrawEllipseLines((int)(bound.x + bound.width / 2),
   //                  (int)(bound.y + bound.height / 2), bound.width / 2,

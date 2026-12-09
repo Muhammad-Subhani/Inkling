@@ -168,11 +168,11 @@ int main() {
   Vector2 prev{};
   float Zoom = 1;
   Vector2 Pivot_Canvas = {0, 0};
-  float MiniMap_height = 200.0;
-  float MiniMap_width = 250.0;
+  float MiniMap_height = 152.0f;
+  float MiniMap_width = 224.0f;
   MiniMap MiniMap(
-      {(float)GetScreenWidth() - MiniMap_width - ToolbarConfig::TOOLBAR_LEFT,
-       ToolbarConfig::TOOLBAR_LEFT},
+      {(float)GetScreenWidth() - MiniMap_width - Theme::EDGE_MARGIN,
+       Theme::EDGE_MARGIN},
       MiniMap_height, MiniMap_width);
   Logo logo(icons.Get(TOOL_PENCIL));
   UndoRedoPanel undoRedoPanel;
@@ -563,6 +563,7 @@ int main() {
     EndDrawing();
   }
 
+  MiniMap.Unload();
   logo.Unload();
   AppFonts::Unload();
   CloseWindow();

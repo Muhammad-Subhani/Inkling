@@ -10,6 +10,30 @@ Arrow::Arrow(Vector2 A, Vector2 B) : BoundedShape(A, B) {
   End = B;
   Mid = {(A.x + B.x) / 2, (A.y + B.y) / 2};
 }
+
+void Arrow::DrawMiniMap(float miniZoom, Color fillColor) const {
+  Rectangle temp = GetBounds();
+  Vector2 center = {temp.x + temp.width * 0.5f, temp.y + temp.height * 0.5f};
+  Vector2 nstart = (angle != 0.0f) ? Rotate(Start, center, angle) : Start;
+  Vector2 nmid = (angle != 0.0f) ? Rotate(Mid, center, angle) : Mid;
+  Vector2 nend = (angle != 0.0f) ? Rotate(End, center, angle) : End;
+  Vector2 C = {2.0f * nmid.x - (nstart.x + nend.x) * 0.5f,
+               2.0f * nmid.y - (nstart.y + nend.y) * 0.5f};
+
+  float t = std::max(thickness, 3.0f / std::max(miniZoom, 1e-4f));
+  constexpr int SEGS = 12;
+  Vector2 prev = nstart;
+  for (int i = 1; i <= SEGS; ++i) {
+    float u = (float)i / (float)SEGS;
+    float inv = 1.0f - u;
+    Vector2 pt = {inv * inv * nstart.x + 2.0f * inv * u * C.x + u * u * nend.x,
+                  inv * inv * nstart.y + 2.0f * inv * u * C.y + u * u * nend.y};
+    DrawLineEx(prev, pt, t, fillColor);
+    DrawCircleV(pt, t * 0.5f, fillColor);
+    prev = pt;
+  }
+  DrawCircleV(nstart, t * 0.5f, fillColor);
+}
 void Arrow::Draw() const {
   Rectangle temp = GetBounds();
   Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};

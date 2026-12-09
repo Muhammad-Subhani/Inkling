@@ -1,8 +1,39 @@
 #include "../include/Stroke.h"
+#include <algorithm>
 #include <cstddef>
 #include <raylib.h>
 #include <regex>
 #include <vector>
+
+void Stroke::DrawMiniMap(float miniZoom, Color fillColor) const {
+  if (points.empty())
+    return;
+  Rectangle temp = GetBounds();
+  Vector2 center = {temp.x + temp.width * 0.5f, temp.y + temp.height * 0.5f};
+  float t = std::max(thickness, 2.0f / std::max(miniZoom, 1e-4f));
+
+  if (points.size() == 1) {
+    Vector2 p = (angle != 0.0f) ? Rotate(points[0], center, angle) : points[0];
+    DrawCircleV(p, t * 0.5f, fillColor);
+    return;
+  }
+
+  size_t step = std::max<size_t>(1, points.size() / 48);
+  Vector2 prev = (angle != 0.0f) ? Rotate(points[0], center, angle) : points[0];
+  DrawCircleV(prev, t * 0.5f, fillColor);
+  for (size_t i = step; i < points.size(); i += step) {
+    Vector2 cur = (angle != 0.0f) ? Rotate(points[i], center, angle) : points[i];
+    DrawLineEx(prev, cur, t, fillColor);
+    DrawCircleV(cur, t * 0.5f, fillColor);
+    prev = cur;
+  }
+  if ((points.size() - 1) % step != 0) {
+    Vector2 last = (angle != 0.0f) ? Rotate(points.back(), center, angle)
+                                   : points.back();
+    DrawLineEx(prev, last, t, fillColor);
+    DrawCircleV(last, t * 0.5f, fillColor);
+  }
+}
 void Stroke::AddPoint(Vector2 p) {
   if (points.size() >= 1) {
     if (GetDistance(points[points.size() - 1], p) < 3)

@@ -10,6 +10,7 @@ public:
 
   // ---- Shape interface (matches main's Shape.h) ----
   void Draw() const override;
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
   Rectangle GetBounds() const override;
   Rectangle GetVisualBounds() const override; // rotation-aware box
   bool Contains(Vector2 p, float range) const override;

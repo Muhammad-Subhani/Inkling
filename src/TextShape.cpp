@@ -1,5 +1,6 @@
 #include "../include/TextShape.h"
 #include "../include/Fonts.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <raylib.h>
@@ -9,6 +10,22 @@ constexpr float CAVEAT_SPACING = 0.0f;
 }
 
 TextShape::TextShape(Vector2 pos, float size) : pos_(pos), size_(size) {}
+
+void TextShape::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  if (text_.empty())
+    return;
+  Rectangle r = GetBounds();
+  Vector2 c = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+  float minDim = std::min(r.width, r.height);
+  float roundness =
+      (minDim > 0.0f) ? std::min(0.35f, 4.0f / (minDim * 0.5f)) : 0.0f;
+  rlPushMatrix();
+  rlTranslatef(c.x, c.y, 0.0f);
+  rlRotatef(angle, 0.0f, 0.0f, 1.0f);
+  DrawRectangleRounded({-r.width * 0.5f, -r.height * 0.5f, r.width, r.height},
+                       roundness, 6, fillColor);
+  rlPopMatrix();
+}
 
 bool TextShape::Pressed(int key) {
   return IsKeyPressed(key) || IsKeyPressedRepeat(key);

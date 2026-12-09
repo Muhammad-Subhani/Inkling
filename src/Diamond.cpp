@@ -1,6 +1,20 @@
 #include "../include/Diamond.h"
 #include <cmath>
 #include <raylib.h>
+
+void Diamond::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  if (bound.width <= 0.0f || bound.height <= 0.0f)
+    return;
+  float cx = bound.x + bound.width * 0.5f;
+  float cy = bound.y + bound.height * 0.5f;
+  Vector2 c = {cx, cy};
+  Vector2 top = Rotate({cx, bound.y}, c, angle);
+  Vector2 left = Rotate({bound.x, cy}, c, angle);
+  Vector2 bottom = Rotate({cx, bound.y + bound.height}, c, angle);
+  Vector2 right = Rotate({bound.x + bound.width, cy}, c, angle);
+  DrawTriangle(top, left, bottom, fillColor);
+  DrawTriangle(top, bottom, right, fillColor);
+}
 void Diamond::Draw() const {
   float cx = bound.x + bound.width / 2;
   float cy = bound.y + bound.height / 2;

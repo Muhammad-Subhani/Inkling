@@ -6,6 +6,7 @@ class Line : public Shape {
 public:
   Line(Vector2 a, Vector2 b) : a_(a), b_(b) {}
   void Draw() const override;
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
   bool Contains(Vector2 p, float range) const override;
   bool ClickedInBody(Vector2 p) const override;
   Rectangle GetBounds() const override;

@@ -9,6 +9,7 @@
 #include "TextShape.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <raylib.h>
 #include <vector>
@@ -32,7 +33,9 @@ public:
   std::vector<Vector2> LocationOfEachElementInbounds();
   Rectangle GetWorldBound() const;
   Rectangle GetUnionRectangleCAn(Rectangle a, Rectangle b) const;
-  void DrawMiniMap() const;
+  bool Empty() const { return shapes.empty(); }
+  void DrawMiniMap(float miniZoom) const;
+  uint64_t GetMiniMapDigest() const;
   Rectangle GetSelectionBounds() const;
   bool BeginResize(Vector2 worldMouse, float zoom);
   void UpdateResize(Vector2 worldMouse);

@@ -1,9 +1,11 @@
 #include "../include/Canvas.h"
+#include "../include/Theme.h"
 #include "rlgl.h"
 // #include "../../raylib/src/rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <ostream>
 #include <raylib.h>
 #include <utility>
@@ -381,10 +383,34 @@ Rectangle Canvas::GetWorldBound() const {
   return temp;
 }
 
-void Canvas::DrawMiniMap() const {
-  for (auto &s : shapes) {
-    DrawRectangleRec(s->GetVisualBounds(), WHITE);
+void Canvas::DrawMiniMap(float miniZoom) const {
+  for (const auto &s : shapes) {
+    s->DrawMiniMap(miniZoom, Theme::MINIMAP_SHAPE_FILL);
   }
+}
+
+uint64_t Canvas::GetMiniMapDigest() const {
+  uint64_t h = 14695981039346656037ULL;
+  auto mix = [&](uint64_t v) {
+    h ^= v;
+    h *= 1099511628211ULL;
+  };
+  auto mixFloat = [&](float f) {
+    uint32_t bits = 0;
+    std::memcpy(&bits, &f, sizeof(bits));
+    mix(bits);
+  };
+  mix((uint64_t)shapes.size());
+  for (const auto &s : shapes) {
+    mix((uint64_t)s->GetId());
+    Rectangle vb = s->GetVisualBounds();
+    mixFloat(vb.x);
+    mixFloat(vb.y);
+    mixFloat(vb.width);
+    mixFloat(vb.height);
+    mixFloat(s->angle);
+  }
+  return h;
 }
 
 Rectangle Canvas::GetSelectionBounds() const {
