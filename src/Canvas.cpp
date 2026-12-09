@@ -1,13 +1,30 @@
 #include "../include/Canvas.h"
-#include "../include/RectangleShape.h"
 #include "rlgl.h"
 // #include "../../raylib/src/rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <ostream>
 #include <raylib.h>
 #include <utility>
 #include <vector>
+
+// Eraser tool: removes every shape hit at p (range = hit tolerance in world units)
+bool Canvas::EraseAt(Vector2 p, float range) {
+  bool any = false;
+  for (size_t i = shapes.size(); i-- > 0;) { // backwards so erase() doesn't skip elements
+    if (shapes[i]->Contains(p, range)) {
+      Shape *raw = shapes[i].get();
+      // erase-remove idiom: std::remove shifts the elements that are not `raw`
+      // to the front and returns the new logical end; erase() then chops the tail
+      selected.erase(std::remove(selected.begin(), selected.end(), raw),
+                     selected.end());   // no dangling pointer in selected
+      shapes.erase(shapes.begin() + i); // unique_ptr frees the shape
+      any = true;
+    }
+  }
+  return any;
+}
 
 std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   for (size_t i = shapes.size(); i-- > 0;) { // topmost first
@@ -24,11 +41,49 @@ std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   }
   return nullptr;
 }
+
+// ---- text editing: the text being edited lives in activeText until committed
+void Canvas::TextClick(Vector2 world) {
+  // clicking inside the text being edited just moves the caret
+  if (activeText && activeText->Contains(world, 0.0f)) {
+    activeText->SetCursorFromClick(world);
+    return;
+  }
+  CommitText();
+  while (GetCharPressed() != 0) {
+  } // drop keys typed before the click
+  activeText = TakeText(world); // existing text under the mouse?
+  if (activeText) {
+    activeText->SetEditing(true);
+    activeText->SetCursorFromClick(world);
+  } else {
+    activeText = std::make_unique<TextShape>(world);
+  }
+}
+
+void Canvas::UpdateText() {
+  if (activeText)
+    activeText->HandleTyping();
+  if (IsKeyPressed(KEY_ESCAPE))
+    CommitText();
+}
+
+void Canvas::CommitText() {
+  if (!activeText)
+    return;
+  activeText->SetEditing(false);
+  if (!activeText->Empty())
+    shapes.push_back(std::move(activeText));
+  activeText.reset(); // empty text is discarded
+}
+
 void Canvas::Add(std::unique_ptr<Shape> s) { shapes.push_back(std::move(s)); }
 // Draw the whole canvas
 void Canvas::Draw() const {
   for (const auto &s : shapes)
     s->Draw();
+  if (activeText) // the text being edited, with its blinking caret
+    activeText->Draw();
 }
 
 // do the boundary click check for selecting a element
@@ -95,7 +150,7 @@ bool Canvas::ClickedONhandle(Vector2 worldMouse, float range) {
   }
 }
 void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
-
+  std::cout << " Check 1 " << std::endl;
   // clicked the border to resize check
   if (selected.size() >= 1) {
     SelectionFrame frame(GetSelectionBounds(), 6.0f / range,
@@ -117,6 +172,12 @@ void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
   Shape *hitted;
   // what if you are clicking on the selecting body this hanles that
   if (selected.size() == 1) {
+    Arrow *res = dynamic_cast<Arrow *>(selected[0]);
+    if (res && res->HandlesAt(p, range)) {
+      SelectedArrow = res;
+      ClearSelected();
+      return;
+    }
     if (selected[0]->ClickedInBody(p)) {
       hitted = selected[0];
     } else {
@@ -126,6 +187,7 @@ void Canvas::SetSelected(Vector2 p, bool ShiftLogic, float range) {
   }
 
   hitted = PickAt(p, range);
+  std::cout << " Check 2 " << std::endl;
   if (!hitted) {
     if (!ShiftLogic)
       this->ClearSelected();
@@ -226,6 +288,12 @@ void Canvas::DrawBoundaries(float zoom) const {
   const Color SEL = {150, 145, 255, 255}; // Excalidraw-ish violet
   const float PAD = 6.0f / zoom;
   float thickness = 1.5f / zoom;
+  Arrow *res = nullptr;
+  if (selected.size() == 1)
+    res = dynamic_cast<Arrow *>(selected[0]);
+  if (res) {
+    res->DrawHandlesofArrow();
+  }
   SelectionFrame frame(GetSelectionBounds(), zoom, GetAngleForFrame());
   DrawRectangleWiththeBounds(frame.GetRect(), zoom, GetAngleForFrame());
   // this portion manually draws the inner boundaries when you selectd more than
@@ -369,9 +437,7 @@ bool Canvas::BeginResize(Vector2 worldMouse, float zoom) {
   } else
     return false;
 }
-
 void Canvas::UpdateResize(Vector2 worldMouse) {
-
   if (mode != Mode::Resize)
     return;
   // you need to find the exact point to start increasing the height

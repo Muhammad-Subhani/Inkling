@@ -1,6 +1,7 @@
 #include "../include/Bar.h"
 #include "../include/Button.h"
 #include "../include/Canvas.h"
+#include "../include/Eraser.h"
 #include "../include/Icons.h"
 #include "../include/Logo.h"
 #include "../include/MiniMap.h"
@@ -8,12 +9,13 @@
 #include "../include/Stroke.h"
 #include "../include/TextShape.h"
 #include "../include/Tool.h"
+#include "../include/Twinkle.h"
 #include "../include/ZoomIndicator.h"
 #include "../include/window.h"
-#include "../include/Twinkle.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <iostream>
 #include <memory>
 #include <ostream>
 #include <raylib.h>
@@ -51,8 +53,9 @@ int main() {
       "Text - T",    "Magic wand - K", "Eraser - E"};
 
   Canvas canvas;
+  Eraser eraser;
   Twinkle twinkle;
-  bool runForOneTime  = 1;
+  bool runForOneTime = 1;
   Vector2 Camera_Target = {0, 0};
   Camera2D camera{
       {GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f}, Camera_Target, 0, 1};
@@ -94,6 +97,7 @@ int main() {
   // this status is helping to move the slected Shape
   bool DragForMOve = false;
   bool Resizing = false;
+  bool ArrowAhndlesClicked = false;
   Shape *Clicked = nullptr;
   Vector2 prev{};
   float Zoom = 1;
@@ -107,22 +111,6 @@ int main() {
   Logo logo(icons.Get(TOOL_PENCIL));
   ZoomIndicator zoomIndicator;
   zoomIndicator.UpdateLayout(Zoom);
-  std::unique_ptr<TextShape> activeText;
-  //[&] is a lambda capture that allows the lambda to access variables from the
-  // surrounding scope by reference.
-  // This means that any changes made to these variables within the lambda will
-  // affect the original variables outside of it. In this case, it allows the
-  // lambda to access and modify activeText, canvas, and other variables defined
-  // in the main function.
-  auto commitText =
-      [&]() { // commit the active text shape to the canvas and discard it
-        if (!activeText)
-          return;
-        activeText->SetEditing(false);
-        if (!activeText->Empty())
-          canvas.Add(std::move(activeText));
-        activeText.reset(); // discards empty text
-      };
   bool Rotation = false;
   while (!WindowShouldClose()) {
     SetExitKey(KEY_NULL);
@@ -168,8 +156,9 @@ int main() {
     // this is the mouse coords needed for the actual infiinte world
     Vector2 WorldMouse = GetScreenToWorld2D(mouse, camera);
     if (!dragging &&
-        !activeText) { // don't switch tools mid-drag plus ensure typing isn't
-                       // interrupted by pressing below mentioned keys
+        !canvas.IsEditingText()) { // don't switch tools mid-drag plus ensure
+                                   // typing isn't interrupted by pressing
+                                   // below mentioned keys
       if (IsKeyPressed(KEY_H))
         MainBar.ChangePressed(TOOL_HAND);
       if (IsKeyPressed(KEY_V))
@@ -196,18 +185,18 @@ int main() {
           IsKeyPressed(KEY_E)) {
         canvas.ClearSelected();
         DragForMOve = false;
+        Resizing = false;
+        ArrowAhndlesClicked = false;
         Pivot_Canvas = mouse;
         if (activeStroke)
           canvas.Add(std::move(activeStroke));
       }
     }
 
-    bool inBar =
-          (mouse.x >= MainBar.GetOrigin().x &&
-           mouse.x <= MainBar.GetOrigin().x + MainBar.GetDimension().x &&
-           mouse.y >= MainBar.GetOrigin().y &&
-           mouse.y <= MainBar.GetOrigin().y + MainBar.GetDimension().y);
-
+    bool inBar = (mouse.x >= MainBar.GetOrigin().x &&
+                  mouse.x <= MainBar.GetOrigin().x + MainBar.GetDimension().x &&
+                  mouse.y >= MainBar.GetOrigin().y &&
+                  mouse.y <= MainBar.GetOrigin().y + MainBar.GetDimension().y);
     // checks three things
     // if the click is under the bar it means youve tried to change the tool
     // you are trying to draw a thing so set the origin
@@ -218,7 +207,7 @@ int main() {
       // if there is a click on the bar its the status change
       // when not then it means the things getting drawn
       if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator)) {
-        commitText(); // commit any active text shape when clicking on UI
+        canvas.CommitText(); // finish any text being edited when clicking on UI
         Rectangle barRect = {MainBar.GetOrigin().x, MainBar.GetOrigin().y,
                              MainBar.GetDimension().x,
                              MainBar.GetDimension().y};
@@ -227,37 +216,36 @@ int main() {
           canvas.ClearSelected();
           DragForMOve = false;
           Clicked = nullptr;
+          Resizing = false;
+          ArrowAhndlesClicked = false;
         }
       } else {
         if (MainBar.GetPressed() == TOOL_HAND) {
           Pivot_Canvas = mouse;
         }
-
-        if (MainBar.GetPressed() == TOOL_TEXT) {
-          if (activeText && activeText->Contains(WorldMouse, 0.0f)) {
-            activeText->SetCursorFromClick(
-                WorldMouse); // clicking inside the text you're editing just
-                             // moves the cursor
-          } else {
-            commitText();
-            while (GetCharPressed() != 0) {
-            }
-            activeText =
-                canvas.TakeText(WorldMouse); // existing text under the mouse?
-            if (activeText) {
-              activeText->SetEditing(true);
-              activeText->SetCursorFromClick(WorldMouse);
-            } else {
-              activeText = std::make_unique<TextShape>(WorldMouse);
-            }
-          }
+        if (MainBar.GetPressed() == TOOL_SELECT &&
+            IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
+            canvas.GetSizeOfselected() >= 1) {
+          Arrow *res = dynamic_cast<Arrow *>(canvas.GetLatestSelected());
+          if (res && res->IsClickOnArrowHandles(WorldMouse, Zoom)) {
+            ArrowAhndlesClicked = true;
+          } else
+            ArrowAhndlesClicked = false;
+          std::cout << " ArrowAhndlesClicked " << ArrowAhndlesClicked
+                    << std::endl;
         }
+
+        if (MainBar.GetPressed() == TOOL_TEXT)
+          canvas.TextClick(WorldMouse);
+
+        if (MainBar.GetPressed() == TOOL_ERASER)
+          eraser.Begin(canvas, WorldMouse, Zoom);
+
         // this is a case for pencil stroke
         if (MainBar.GetPressed() == TOOL_PENCIL) {
           activeStroke = std::make_unique<Stroke>();
           activeStroke->AddPoint(WorldMouse);
         }
-    
 
         // this piece of code decides which element will be drawn
         if (ToolToShape(MainBar.GetPressed(), current)) {
@@ -277,16 +265,16 @@ int main() {
         }
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
             MainBar.GetPressed() == TOOL_SELECT &&
-            canvas.GetSizeOfselected() >= 1) {
+            canvas.GetSizeOfselected() >= 1 && !ArrowAhndlesClicked) {
           if (canvas.BeginResize(WorldMouse, Zoom))
             Resizing = true;
           else
             Resizing = false;
-          std::cout << " after this Resizing is " << Resizing << std::endl;
         }
         // setting the pivot  the selected shape in order to move it
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
-            MainBar.GetPressed() == TOOL_SELECT && !Resizing) {
+            MainBar.GetPressed() == TOOL_SELECT && !Resizing &&
+            !ArrowAhndlesClicked) {
           Clicked = canvas.BodyClickedCheck(WorldMouse);
           if (!Clicked && canvas.GetSizeOfselected() == 0) {
             pivot = {0, 0};
@@ -305,7 +293,8 @@ int main() {
         }
         if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
             canvas.GetSizeOfselected() >= 1 &&
-            MainBar.GetPressed() == TOOL_SELECT && !Resizing) {
+            MainBar.GetPressed() == TOOL_SELECT && !Resizing &&
+            !ArrowAhndlesClicked) {
           if (canvas.BeginRotation(WorldMouse, 6.0 / Zoom))
             Rotation = true;
           else
@@ -313,40 +302,44 @@ int main() {
         }
       }
     }
-    // this portion is for typing the text in the text shape
-    if (activeText)
-      activeText->HandleTyping();
-    if (IsKeyPressed(KEY_ESCAPE))
-      commitText();
+    // typing into the text being edited + Esc to finish it
+    canvas.UpdateText();
 
-          //For the twinkle
+    // For the twinkle
 
-     bool drawing = MainBar.GetPressed() == TOOL_TWINKLE && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    bool drawing = MainBar.GetPressed() == TOOL_TWINKLE &&
+                   IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 
-    twinkle.Tick(drawing); 
-       
+    twinkle.Tick(drawing);
 
-    if (drawing)
-    {
+    if (drawing) {
       runForOneTime = 1;
-      if (!inBar) //it stops including the point on the toolbar
-      {  twinkle.addPoint(WorldMouse, true); }
-      
-    }
-    else if(MainBar.GetPressed() == TOOL_TWINKLE && twinkle.notEmpty()){
-      if (runForOneTime)
+      if (!inBar) // it stops including the point on the toolbar
       {
+        twinkle.addPoint(WorldMouse, true);
+      }
+
+    } else if (MainBar.GetPressed() == TOOL_TWINKLE && twinkle.notEmpty()) {
+      if (runForOneTime) {
         twinkle.lineBreaker();
         runForOneTime = 0;
-      } 
+      }
     }
 
     twinkle.Update();
-    
+
     // this portion when the button is being pressed and holded
     // adding the stroke in the canvas array
     if (activeStroke && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
       activeStroke->AddPoint(WorldMouse);
+
+    // eraser: sweep while the button is held, stop on release
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
+        MainBar.GetPressed() == TOOL_ERASER)
+      eraser.Update(canvas, WorldMouse, Zoom);
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+      eraser.End();
+
     // moving the slected shape through dragging
     if (IsMouseButtonDown(MOUSE_LEFT_BUTTON) &&
         MainBar.GetPressed() == TOOL_SELECT && Resizing &&
@@ -359,8 +352,21 @@ int main() {
         canvas.GetSizeOfselected() >= 1 && !Resizing) {
       canvas.UpdateAngle(WorldMouse);
     }
+    if (MainBar.GetPressed() == TOOL_SELECT &&
+        IsMouseButtonDown(MOUSE_LEFT_BUTTON) && !Resizing && !Rotation &&
+        ArrowAhndlesClicked) {
+      Arrow *res = canvas.SelectedArrow;
+      if (res) {
+        if (res->pointsStatus[0])
+          res->SetStart(WorldMouse);
+        else if (res->pointsStatus[1])
+          res->SetMid(WorldMouse);
+        else if (res->pointsStatus[2])
+          res->SetEnd(WorldMouse);
+      }
+    }
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && DragForMOve && !Resizing &&
-        !Rotation) {
+        !Rotation && !ArrowAhndlesClicked) {
       // Vector2 mouse = GetMousePosition();
       if (WorldMouse.x != prev.x || WorldMouse.y != prev.y) {
         prev = WorldMouse;
@@ -388,6 +394,15 @@ int main() {
       canvas.EndResize();
     }
     if (MainBar.GetPressed() == TOOL_SELECT &&
+        IsMouseButtonReleased(MOUSE_LEFT_BUTTON) && ArrowAhndlesClicked) {
+      Arrow *res = canvas.SelectedArrow;
+      if (res) {
+        res->pointsStatus = {0, 0, 0};
+
+        ArrowAhndlesClicked = false;
+      }
+    }
+    if (MainBar.GetPressed() == TOOL_SELECT &&
         canvas.GetSizeOfselected() >= 1 &&
         IsMouseButtonReleased(MOUSE_LEFT_BUTTON) && Rotation) {
       Rotation = false;
@@ -409,17 +424,22 @@ int main() {
     BeginDrawing();
     ClearBackground(windowColor);
     BeginMode2D(camera);
-    canvas.Draw();
+    canvas.Draw(); // also draws the text being edited
     canvas.DrawBoundaries(Zoom);
+    if (ArrowAhndlesClicked)
+      canvas.SelectedArrow->DrawHandlesofArrow();
 
-    if(twinkle.notEmpty()){
+    if (twinkle.notEmpty()) {
       twinkle.Draw();
     }
     if (activeStroke)
       activeStroke->Draw();
-    if (activeText) // for text shape drawing and typing
-      activeText->Draw();
-    if (dragging && !DragForMOve && !Resizing && !Rotation) {
+
+    if (MainBar.GetPressed() == TOOL_ERASER &&
+        !IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator))
+      eraser.DrawCursor(WorldMouse, Zoom);
+    if (dragging && !DragForMOve && !Resizing && !Rotation &&
+        !ArrowAhndlesClicked) {
       if (MainBar.GetPressed() == TOOL_SELECT) {
         Rectangle fresh = MakeShape(current, origin, WorldMouse)->GetBounds();
         canvas.CheckForEnclosingShapes(fresh);
