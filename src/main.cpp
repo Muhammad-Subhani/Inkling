@@ -2,6 +2,7 @@
 #include "../include/Button.h"
 #include "../include/Canvas.h"
 #include "../include/Eraser.h"
+#include "../include/Fonts.h"
 #include "../include/Icons.h"
 #include "../include/Logo.h"
 #include "../include/MiniMap.h"
@@ -38,6 +39,7 @@ bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
 int main() {
   Color windowColor = {18, 18, 18, 255};
   Window window(800, 800, "Inkling");
+  AppFonts::Load();
   SetTargetFPS(60);
   Icons icons({"assets/icons/hand.png", "assets/icons/select.png",
                "assets/icons/rectangle.png", "assets/icons/diamond.png",
@@ -457,5 +459,6 @@ int main() {
   }
 
   logo.Unload();
+  AppFonts::Unload();
   CloseWindow();
 }

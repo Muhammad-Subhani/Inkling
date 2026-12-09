@@ -1,4 +1,5 @@
 #include "../include/Bar.h"
+#include "../include/Fonts.h"
 #include <cstddef>
 #include <memory>
 #include <raylib.h>
@@ -33,20 +34,22 @@ void Bar::Draw() const {
   // Draw tooltip for hovered button on top of all elements
   for (const auto &item : allButtons) {
     if (item->IsHovered() && !item->GetTooltip().empty()) {
-      float fontSize = 11.0f;
-      int textWidth = MeasureText(item->GetTooltip().c_str(), (int)fontSize);
+      const Font &font = AppFonts::UiRegular();
+      float fontSize = 12.0f;
+      Vector2 textSz =
+          MeasureTextEx(font, item->GetTooltip().c_str(), fontSize, 0.0f);
       float padX = 8.0f;
       float padY = 4.0f;
-      float ttWidth = textWidth + 2 * padX;
-      float ttHeight = fontSize + 2 * padY;
+      float ttWidth = textSz.x + 2 * padX;
+      float ttHeight = textSz.y + 2 * padY;
       float ttX = bound.x + bound.width + 10.0f;
       float ttY = item->GetOrigin().y + (item->getheight() - ttHeight) / 2.0f;
       Rectangle ttRec = {ttX, ttY, ttWidth, ttHeight};
       DrawRectangleRounded(ttRec, 0.35f, 6, Color{24, 24, 28, 245});
       DrawRectangleRoundedLinesEx(ttRec, 0.35f, 6, 1.0f,
                                   Color{55, 55, 65, 255});
-      DrawText(item->GetTooltip().c_str(), (int)(ttX + padX), (int)(ttY + padY),
-               (int)fontSize, Color{240, 240, 245, 255});
+      DrawTextEx(font, item->GetTooltip().c_str(), {ttX + padX, ttY + padY},
+                 fontSize, 0.0f, Color{240, 240, 245, 255});
       break;
     }
   }

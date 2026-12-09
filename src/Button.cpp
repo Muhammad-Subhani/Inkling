@@ -1,5 +1,6 @@
 #include "../include/Button.h"
 #include "../include/Bar.h"
+#include "../include/Fonts.h"
 #include <algorithm>
 #include <raylib.h>
 
@@ -65,11 +66,14 @@ void Button::Draw() const {
       currentTextColor = LerpColor(textIdleColor, textHoverColor, hoverProgress);
     }
 
-    int fontSize = (int)ToolbarConfig::TOOL_LABEL_SIZE;
-    int textW = MeasureText(shortcut.c_str(), fontSize);
-    int tx = (int)(bound.x + bound.width - textW - ToolbarConfig::TOOL_LABEL_RIGHT);
-    int ty = (int)(bound.y + bound.height - fontSize - ToolbarConfig::TOOL_LABEL_BOTTOM);
-    DrawText(shortcut.c_str(), tx, ty, fontSize, currentTextColor);
+    const Font &font = AppFonts::UiMedium();
+    float fontSize = ToolbarConfig::TOOL_LABEL_SIZE;
+    Vector2 textSz = MeasureTextEx(font, shortcut.c_str(), fontSize, 0.0f);
+    float tx = bound.x + bound.width - textSz.x - ToolbarConfig::TOOL_LABEL_RIGHT;
+    float ty =
+        bound.y + bound.height - textSz.y - ToolbarConfig::TOOL_LABEL_BOTTOM;
+    DrawTextEx(font, shortcut.c_str(), {tx, ty}, fontSize, 0.0f,
+               currentTextColor);
   }
 }
 

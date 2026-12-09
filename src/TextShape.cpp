@@ -1,7 +1,12 @@
 #include "../include/TextShape.h"
+#include "../include/Fonts.h"
 #include <algorithm>
 #include <cmath>
 #include <raylib.h>
+
+namespace {
+constexpr float CAVEAT_SPACING = 0.0f;
+}
 
 TextShape::TextShape(Vector2 pos, float size) : pos_(pos), size_(size) {}
 
@@ -17,20 +22,23 @@ Vector2 TextShape::ToLocal(Vector2 p) const {
 }
 
 void TextShape::Draw() const {
+  const Font &font = AppFonts::CanvasText();
   Rectangle b = GetBounds();
-  Vector2 center = {b.x + b.width / 2, b.y + b.height / 2};
+  Vector2 center = {b.x + b.width / 2.0f, b.y + b.height / 2.0f};
   if (angle == 0.0f) {
-    DrawText(text_.c_str(), (int)pos_.x, (int)pos_.y, (int)size_, color);
+    DrawTextEx(font, text_.c_str(), pos_, size_, CAVEAT_SPACING, color);
   } else {
     // rotate around the bounds' center (same pivot every other shape uses)
-    float spacing = (float)((int)size_ / 10); // what DrawText uses internally
-    DrawTextPro(GetFontDefault(), text_.c_str(), center,
-                {b.width / 2, b.height / 2}, angle, size_, spacing, color);
+    DrawTextPro(font, text_.c_str(), center, {b.width / 2.0f, b.height / 2.0f},
+                angle, size_, CAVEAT_SPACING, color);
   }
   if (editing_ && std::fmod(GetTime(), 1.0) < 0.5) {
-    int w = MeasureText(text_.substr(0, cursor_).c_str(), (int)size_);
-    Vector2 top = {pos_.x + w + 3, pos_.y};
-    Vector2 bottom = {top.x, pos_.y + size_};
+    float w =
+        MeasureTextEx(font, text_.substr(0, cursor_).c_str(), size_,
+                      CAVEAT_SPACING)
+            .x;
+    Vector2 top = {pos_.x + w + 2.0f, pos_.y};
+    Vector2 bottom = {top.x, pos_.y + b.height};
     if (angle != 0.0f) {
       top = Rotate(top, center, angle);
       bottom = Rotate(bottom, center, angle);
@@ -64,13 +72,16 @@ void TextShape::HandleTyping() {
 }
 
 void TextShape::SetCursorFromClick(Vector2 p) {
+  const Font &font = AppFonts::CanvasText();
   p = ToLocal(p);
   float x = p.x - pos_.x;
   size_t best = 0;
   float bestDist = std::fabs(x);
   for (size_t i = 1; i <= text_.size(); i++) {
-    float d =
-        std::fabs(x - MeasureText(text_.substr(0, i).c_str(), (int)size_));
+    float w =
+        MeasureTextEx(font, text_.substr(0, i).c_str(), size_, CAVEAT_SPACING)
+            .x;
+    float d = std::fabs(x - w);
     if (d < bestDist) {
       bestDist = d;
       best = i;
@@ -81,8 +92,9 @@ void TextShape::SetCursorFromClick(Vector2 p) {
 
 // unrotated box: the frame/selection code rotates it by `angle` itself
 Rectangle TextShape::GetBounds() const {
-  int w = MeasureText(text_.c_str(), (int)size_);
-  return {pos_.x, pos_.y, (float)std::max(w, 10), size_};
+  const Font &font = AppFonts::CanvasText();
+  Vector2 sz = MeasureTextEx(font, text_.c_str(), size_, CAVEAT_SPACING);
+  return {pos_.x, pos_.y, std::max(sz.x, 10.0f), std::max(sz.y, size_)};
 }
 
 // axis-aligned box around the rotated text (minimap, marquee, group bounds)

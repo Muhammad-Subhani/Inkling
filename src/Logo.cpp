@@ -1,25 +1,21 @@
 #include "../include/Logo.h"
 #include "../include/Bar.h"
+#include "../include/Fonts.h"
 #include <algorithm>
 #include <raylib.h>
 
 namespace {
 constexpr const char *LOGO_IMAGE_PATH = "assets/logo/inkling.png";
-constexpr const char *LOGO_FONT_DIR = "assets/fonts";
 constexpr const char *LOGO_TEXT = "Inkling";
 
-constexpr float LOGO_IMAGE_HEIGHT = 26.0f;
-constexpr float LOGO_FONT_SIZE = 28.0f;
-constexpr float LOGO_TEXT_SPACING = 1.0f;
+constexpr float LOGO_IMAGE_HEIGHT = 24.0f;
+constexpr float LOGO_FONT_SIZE = 22.0f;
+constexpr float LOGO_TEXT_SPACING = 0.0f;
 constexpr float LOGO_PADDING_X = 14.0f;
 constexpr float LOGO_PADDING_Y = 8.0f;
 constexpr float LOGO_GAP = 8.0f;
 constexpr float LOGO_ROUNDNESS = 1.0f;
 constexpr int LOGO_ROUND_SEGMENTS = 16;
-
-constexpr int ASCII_START = 32;
-constexpr int ASCII_END = 126;
-constexpr int ASCII_COUNT = ASCII_END - ASCII_START + 1;
 } // namespace
 
 Logo::Logo(Texture2D fallbackIcon) {
@@ -35,26 +31,8 @@ Logo::Logo(Texture2D fallbackIcon) {
     texture = fallbackIcon;
   }
 
-  if (DirectoryExists(LOGO_FONT_DIR)) {
-    FilePathList files = LoadDirectoryFilesEx(LOGO_FONT_DIR, ".ttf", false);
-    if (files.count > 0) {
-      int codepoints[ASCII_COUNT];
-      for (int i = 0; i < ASCII_COUNT; i++) {
-        codepoints[i] = ASCII_START + i;
-      }
-      Font loadedFont = LoadFontEx(files.paths[0], (int)LOGO_FONT_SIZE,
-                                   codepoints, ASCII_COUNT);
-      if (loadedFont.texture.id != 0 && loadedFont.glyphCount > 0) {
-        SetTextureFilter(loadedFont.texture, TEXTURE_FILTER_BILINEAR);
-        font = loadedFont;
-        ownsFont = true;
-      }
-    }
-    UnloadDirectoryFiles(files);
-  }
-  if (!ownsFont) {
-    font = GetFontDefault();
-  }
+  font = AppFonts::UiSemiBold();
+  ownsFont = false;
 
   if (texture.id != 0 && texture.height > 0) {
     imageWidth =
