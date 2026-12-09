@@ -12,6 +12,7 @@
 #include "../include/Theme.h"
 #include "../include/Tool.h"
 #include "../include/Twinkle.h"
+#include "../include/UndoRedoPanel.h"
 #include "../include/ZoomIndicator.h"
 #include "../include/window.h"
 #include <algorithm>
@@ -28,12 +29,13 @@ Rectangle GetUnionRectangle(Rectangle a, Rectangle b) {
           std::max(a.y + a.height, b.y + b.height) - std::min(a.y, b.y)};
 }
 bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
-                   const Logo &logo, const ZoomIndicator &zoomIndicator) {
+                   const Logo &logo, const ZoomIndicator &zoomIndicator,
+                   const UndoRedoPanel &undoRedoPanel) {
   Rectangle barRect = {bar.GetOrigin().x, bar.GetOrigin().y,
                        bar.GetDimension().x, bar.GetDimension().y};
   return CheckCollisionPointRec(point, barRect) ||
          miniMap.IsPointINMinimap(point) || logo.Contains(point) ||
-         zoomIndicator.Contains(point);
+         zoomIndicator.Contains(point) || undoRedoPanel.Contains(point);
 }
 // state, stored once: Mode mode; unsigned edges; Rectangle startBounds; Vector2
 // grabOffset;
@@ -173,6 +175,7 @@ int main() {
        ToolbarConfig::TOOLBAR_LEFT},
       MiniMap_height, MiniMap_width);
   Logo logo(icons.Get(TOOL_PENCIL));
+  UndoRedoPanel undoRedoPanel;
   ZoomIndicator zoomIndicator;
   zoomIndicator.UpdateLayout(Zoom);
   bool Rotation = false;
@@ -204,6 +207,7 @@ int main() {
         {(float)GetScreenWidth() - MiniMap_width - ToolbarConfig::TOOLBAR_LEFT,
          ToolbarConfig::TOOLBAR_LEFT});
     MiniMap.Update(canvas, camera, Camera_Target);
+    undoRedoPanel.UpdateLayout();
     zoomIndicator.UpdateLayout(Zoom);
 
     // Keep toolbar vertically centered in visible canvas area when window is
@@ -275,7 +279,8 @@ int main() {
       // remeber the distinction
       // if there is a click on the bar its the status change
       // when not then it means the things getting drawn
-      if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator)) {
+      if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
+                        undoRedoPanel)) {
         canvas.CommitText(); // finish any text being edited when clicking on UI
         Rectangle barRect = {MainBar.GetOrigin().x, MainBar.GetOrigin().y,
                              MainBar.GetDimension().x,
@@ -287,6 +292,11 @@ int main() {
           Clicked = nullptr;
           Resizing = false;
           ArrowAhndlesClicked = false;
+        } else if (zoomIndicator.Contains(mouse)) {
+          if (zoomIndicator.HandleClick(mouse, Zoom, MIN_ZOOM, MAX_ZOOM)) {
+            camera.zoom = Zoom;
+            zoomIndicator.UpdateLayout(Zoom);
+          }
         }
       } else if (spaceHeld) {
         spacePanning = true;
@@ -520,7 +530,8 @@ int main() {
       activeStroke->Draw();
 
     if (MainBar.GetPressed() == TOOL_ERASER &&
-        !IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator))
+        !IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
+                       undoRedoPanel))
       eraser.DrawCursor(WorldMouse, Zoom);
     if (dragging && !DragForMOve && !Resizing && !Rotation &&
         !ArrowAhndlesClicked) {
@@ -533,8 +544,13 @@ int main() {
     EndMode2D();
 
     MainBar.UpdateState(mouse);
+    undoRedoPanel.UpdateHover(mouse);
+    zoomIndicator.UpdateHover(mouse);
     if (spaceHeld || spacePanning) {
       SetMouseCursor(MOUSE_CURSOR_RESIZE_ALL);
+    } else if (undoRedoPanel.IsAnyButtonHovered() ||
+               zoomIndicator.IsAnyButtonHovered()) {
+      SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
     MainBar.Draw();
     logo.Draw();
@@ -542,6 +558,7 @@ int main() {
                 (float)GetScreenWidth() - MiniMap_width -
                     ToolbarConfig::TOOLBAR_LEFT);
     MiniMap.Draw(canvas);
+    undoRedoPanel.Draw();
     zoomIndicator.Draw(Zoom);
     EndDrawing();
   }
