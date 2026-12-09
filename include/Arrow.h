@@ -32,8 +32,8 @@ private:
   Vector2 Mid;
   float Length = 22.0;
 
-  Color SEL = {150, 145, 255, 255};
-  Color Border = {18, 18, 18, 255};
+  Color SEL = {154, 148, 242, 255};
+  Color Border = {18, 18, 20, 255};
   static Vector2 RotateVec(Vector2 v, float angleDeg) {
     float r = angleDeg * DEG2RAD;
     return {v.x * std::cos(r) - v.y * std::sin(r),

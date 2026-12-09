@@ -21,26 +21,30 @@ void Ellipse::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
   DrawTriangleFan(pts, SEGS + 2, fillColor);
 }
 void Ellipse::Draw() const {
-  // DrawEllipseLines((int)(bound.x + bound.width / 2),
-  //                  (int)(bound.y + bound.height / 2), bound.width / 2,
-  //                  bound.height / 2, color);
-  float radiiX = bound.width / 2.0;
-  float radiiY = bound.height / 2.0;
+  float radiiX = bound.width / 2.0f;
+  float radiiY = bound.height / 2.0f;
   float centerX = bound.x + radiiX;
   float centerY = bound.y + radiiY;
-  float step = 360.0 / 64.0;
-  std::vector<Vector2> points;
-  for (int i = 0; i < 64; i++) {
-    Vector2 point =
-        Rotate({(float)centerX + radiiX * std::cos(i * step * DEG2RAD),
-                (float)centerY + radiiY * std::sin(i * step * DEG2RAD)},
+  constexpr int SEGS = 64;
+  float step = 360.0f / (float)SEGS;
+
+  Vector2 fanPts[SEGS + 2];
+  fanPts[0] = {centerX, centerY};
+  for (int i = 0; i <= SEGS; i++) {
+    float deg = -(float)i * step; // CCW in Y-down screen space
+    fanPts[i + 1] =
+        Rotate({centerX + radiiX * std::cos(deg * DEG2RAD),
+                centerY + radiiY * std::sin(deg * DEG2RAD)},
                {centerX, centerY}, angle);
-    points.push_back(point);
   }
-  for (int i = 1; i < points.size(); i++) {
-    DrawLineEx(points[i - 1], points[i], thickness, color);
+  Color bodyFill = {color.r, color.g, color.b, 18};
+  DrawTriangleFan(fanPts, SEGS + 2, bodyFill);
+
+  float capR = thickness * 0.5f;
+  for (int i = 1; i <= SEGS; i++) {
+    DrawLineEx(fanPts[i], fanPts[i + 1], thickness, color);
+    DrawCircleV(fanPts[i], capR, color);
   }
-  DrawLineEx(points[0], points[points.size() - 1], thickness, color);
 }
 bool Ellipse::Contains(Vector2 P, float range) const {
   Vector2 p = P;

@@ -50,15 +50,21 @@ void Stroke::Draw() const {
   for (size_t i = 0; i < CopyPoints.size(); i++) {
     CopyPoints[i] = Rotate(CopyPoints[i], {center.x, center.y}, angle);
   }
-  if (CopyPoints.size() == 1)
-    DrawCircleV(CopyPoints[0], thickness / 2.0, color);
-  else if (CopyPoints.size() == 2)
+  if (CopyPoints.size() == 1) {
+    DrawCircleV(CopyPoints[0], thickness / 2.0f, color);
+  } else if (CopyPoints.size() == 2) {
     DrawLineEx(CopyPoints[0], CopyPoints[1], thickness, color);
-  else {
+    DrawCircleV(CopyPoints[0], thickness * 0.5f, color);
+    DrawCircleV(CopyPoints[1], thickness * 0.5f, color);
+  } else {
+    Vector2 firstPt = CopyPoints.front();
+    Vector2 lastPt = CopyPoints.back();
     CopyPoints.insert(CopyPoints.begin(), CopyPoints[0]);
     CopyPoints.push_back(CopyPoints[CopyPoints.size() - 1]);
     DrawSplineCatmullRom(CopyPoints.data(), CopyPoints.size(), thickness,
                          color);
+    DrawCircleV(firstPt, thickness * 0.5f, color);
+    DrawCircleV(lastPt, thickness * 0.5f, color);
   }
 }
 bool Stroke::Contains(Vector2 P, float range) const {

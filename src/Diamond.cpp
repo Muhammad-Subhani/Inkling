@@ -22,10 +22,21 @@ void Diamond::Draw() const {
   Vector2 right = Rotate({bound.x + bound.width, cy}, {cx, cy}, angle);
   Vector2 left = Rotate({bound.x, cy}, {cx, cy}, angle);
   Vector2 down = Rotate({cx, bound.height + bound.y}, {cx, cy}, angle);
+
+  Color bodyFill = {color.r, color.g, color.b, 18};
+  DrawTriangle(top, left, down, bodyFill);
+  DrawTriangle(top, down, right, bodyFill);
+
   DrawLineEx(top, right, thickness, color);
   DrawLineEx(right, down, thickness, color);
   DrawLineEx(down, left, thickness, color);
   DrawLineEx(left, top, thickness, color);
+
+  float capR = thickness * 0.5f;
+  DrawCircleV(top, capR, color);
+  DrawCircleV(right, capR, color);
+  DrawCircleV(down, capR, color);
+  DrawCircleV(left, capR, color);
 }
 bool Diamond::Contains(Vector2 P, float range) const {
   // here using the rhombus formulae

@@ -49,8 +49,12 @@ void Arrow::Draw() const {
   C.x = 2 * nmid.x - (nstart.x + nend.x) / 2;
   C.y = 2 * nmid.y - (nstart.y + nend.y) / 2;
 
-  float Distance = std::abs(
-      std::sqrt(std::pow(nend.x - C.x, 2) + std::pow(nend.y - C.y, 2)));
+  float Distance =
+      std::sqrt(std::pow(nend.x - C.x, 2) + std::pow(nend.y - C.y, 2));
+  if (Distance < 1e-4f) {
+    DrawCircleV(nstart, thickness * 0.5f, color);
+    return;
+  }
   Vector2 direction = {(nend.x - C.x) / Distance, (nend.y - C.y) / Distance};
   Vector2 arrowHead = {-Length * direction.x, -Length * direction.y};
   float Angle = 25 * DEG2RAD;
@@ -70,7 +74,6 @@ void Arrow::Draw() const {
   // curve point
   Vector2 res1 = RotateVec({arrowHead.x * 0.7f, arrowHead.y * 0.7f}, 15);
   Vector2 res2 = RotateVec({arrowHead.x * 0.7f, arrowHead.y * 0.7f}, -15);
-  ;
   Vector2 center1 = {nend.x + res1.x, nend.y + res1.y};
   Vector2 center2 = {nend.x + res2.x, nend.y + res2.y};
   Vector2 ogline[3] = {nstart, C, nend};
@@ -79,6 +82,12 @@ void Arrow::Draw() const {
   DrawSplineBezierQuadratic(points1, 3, thickness, color);
   Vector2 points2[3] = {nend, center2, arrowHeadtwo};
   DrawSplineBezierQuadratic(points2, 3, thickness, color);
+
+  float capR = thickness * 0.5f;
+  DrawCircleV(nstart, capR, color);
+  DrawCircleV(nend, capR, color);
+  DrawCircleV(arrowHeadone, capR, color);
+  DrawCircleV(arrowHeadtwo, capR, color);
 }
 bool Arrow::HandlesAt(Vector2 P, float range) const {
   Rectangle temp = GetBounds();
