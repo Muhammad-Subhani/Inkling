@@ -71,6 +71,33 @@ void DrawDotGrid(const Camera2D &camera, float zoom) {
   }
 }
 
+void DrawTopHint(float logoRight, float minimapLeft) {
+  const char *part1 = "Hold ";
+  const char *part2 = "Space";
+  const char *part3 = " and drag to pan \xC2\xB7 scroll to zoom";
+  constexpr float fontSize = 13.0f;
+
+  const Font &reg = AppFonts::UiRegular();
+  const Font &med = AppFonts::UiMedium();
+
+  Vector2 sz1 = MeasureTextEx(reg, part1, fontSize, 0.0f);
+  Vector2 sz2 = MeasureTextEx(med, part2, fontSize, 0.0f);
+  Vector2 sz3 = MeasureTextEx(reg, part3, fontSize, 0.0f);
+
+  float totalW = sz1.x + sz2.x + sz3.x;
+  float x = ((float)GetScreenWidth() - totalW) * 0.5f;
+  if (x < logoRight + 12.0f || x + totalW > minimapLeft - 12.0f) {
+    return;
+  }
+  float y = Theme::EDGE_MARGIN + (48.0f - sz1.y) * 0.5f;
+
+  DrawTextEx(reg, part1, {x, y}, fontSize, 0.0f, Theme::HINT_TEXT_MUTED);
+  x += sz1.x;
+  DrawTextEx(med, part2, {x, y}, fontSize, 0.0f, Theme::HINT_TEXT_STRONG);
+  x += sz2.x;
+  DrawTextEx(reg, part3, {x, y}, fontSize, 0.0f, Theme::HINT_TEXT_MUTED);
+}
+
 int main() {
   Color windowColor = Theme::CANVAS_BG;
   Window window(1280, 820, "Inkling");
@@ -149,6 +176,7 @@ int main() {
   ZoomIndicator zoomIndicator;
   zoomIndicator.UpdateLayout(Zoom);
   bool Rotation = false;
+  bool spacePanning = false;
   while (!WindowShouldClose()) {
     SetExitKey(KEY_NULL);
 
@@ -238,6 +266,8 @@ int main() {
     // if the click is under the bar it means youve tried to change the tool
     // you are trying to draw a thing so set the origin
     // you are using the pencil .. so make the empty stroke object
+    bool spaceHeld = !canvas.IsEditingText() && IsKeyDown(KEY_SPACE);
+
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
       // the element which is clicked just now is it already selected or not ?
       // remeber the distinction
@@ -256,6 +286,9 @@ int main() {
           Resizing = false;
           ArrowAhndlesClicked = false;
         }
+      } else if (spaceHeld) {
+        spacePanning = true;
+        Pivot_Canvas = mouse;
       } else {
         if (MainBar.GetPressed() == TOOL_HAND) {
           Pivot_Canvas = mouse;
@@ -344,7 +377,7 @@ int main() {
 
     // For the twinkle
 
-    bool drawing = MainBar.GetPressed() == TOOL_TWINKLE &&
+    bool drawing = !spacePanning && MainBar.GetPressed() == TOOL_TWINKLE &&
                    IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 
     twinkle.Tick(drawing);
@@ -413,6 +446,17 @@ int main() {
         } else
           Clicked->MoveElement(
               {WorldMouse.x - pivot.x, WorldMouse.y - pivot.y});
+      }
+    }
+
+    if (spacePanning) {
+      if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) && spaceHeld) {
+        float Xpos = (mouse.x - Pivot_Canvas.x) / Zoom;
+        float Ypos = (mouse.y - Pivot_Canvas.y) / Zoom;
+        Camera_Target = {Camera_Target.x - Xpos, Camera_Target.y - Ypos};
+        Pivot_Canvas = mouse;
+      } else {
+        spacePanning = false;
       }
     }
 
@@ -489,6 +533,9 @@ int main() {
     MainBar.UpdateState(mouse);
     MainBar.Draw();
     logo.Draw();
+    DrawTopHint(logo.GetBounds().x + logo.GetBounds().width,
+                (float)GetScreenWidth() - MiniMap_width -
+                    ToolbarConfig::TOOLBAR_LEFT);
     MiniMap.Draw(canvas);
     zoomIndicator.Draw(Zoom);
     EndDrawing();
