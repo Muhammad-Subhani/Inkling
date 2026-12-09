@@ -1,28 +1,23 @@
 #pragma once
 #include "./BoundedShape.h"
+#include "./Theme.h"
 #include <raylib.h>
 #include <string>
 
 class Button : public BoundedShape {
-  // Excalidraw-inspired color palette
-  Color color = {35, 35, 41, 0}; // Idle background (matches bar container)
-  Color hoverColor = {
-      255, 255, 255,
-      20}; // Hover background (~8% white: rgba(255, 255, 255, 0.08))
-  Color selectedColor = {64, 62, 106,
-                         255}; // Active purple-ish background (#403e6a)
+  Color color = {Theme::PANEL_BG.r, Theme::PANEL_BG.g, Theme::PANEL_BG.b, 0};
+  Color hoverColor = Theme::PANEL_HOVER_BG;
+  Color selectedColor = Theme::ACCENT_BG;
 
   // Icon colors
-  Color iconIdleColor = {210, 210, 216, 255};   // Inactive soft white
-  Color iconHoverColor = {255, 255, 255, 255};  // Hover pure white
-  Color iconActiveColor = {215, 212, 250, 255}; // Active light lavender
+  Color iconIdleColor = Theme::ICON_IDLE;
+  Color iconHoverColor = Theme::ICON_HOVER;
+  Color iconActiveColor = Theme::ACCENT_ICON;
 
   // Shortcut label colors (opacity 0.65 inactive, 0.95 active)
-  Color textIdleColor = {255, 255, 255,
-                         166}; // Inactive ~65% white (255 * 0.65 = 166)
-  Color textHoverColor = {255, 255, 255, 204}; // Hover ~80% white
-  Color textActiveColor = {255, 255, 255,
-                           242}; // Active ~95% white (255 * 0.95 = 242)
+  Color textIdleColor = {255, 255, 255, 166};
+  Color textHoverColor = {255, 255, 255, 204};
+  Color textActiveColor = {255, 255, 255, 242};
 
   int isPressed = 0;
   bool onHover = false;

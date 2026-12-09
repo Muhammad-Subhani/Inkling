@@ -45,11 +45,10 @@ void Bar::Draw() const {
       float ttX = bound.x + bound.width + 10.0f;
       float ttY = item->GetOrigin().y + (item->getheight() - ttHeight) / 2.0f;
       Rectangle ttRec = {ttX, ttY, ttWidth, ttHeight};
-      DrawRectangleRounded(ttRec, 0.35f, 6, Color{24, 24, 28, 245});
-      DrawRectangleRoundedLinesEx(ttRec, 0.35f, 6, 1.0f,
-                                  Color{55, 55, 65, 255});
+      DrawRectangleRounded(ttRec, 0.35f, 6, Theme::PANEL_BG);
+      DrawRectangleRoundedLinesEx(ttRec, 0.35f, 6, 1.0f, Theme::PANEL_BORDER);
       DrawTextEx(font, item->GetTooltip().c_str(), {ttX + padX, ttY + padY},
-                 fontSize, 0.0f, Color{240, 240, 245, 255});
+                 fontSize, 0.0f, Theme::PANEL_TEXT);
       break;
     }
   }

@@ -1,6 +1,7 @@
 #pragma once
 #include "./BoundedShape.h"
 #include "./Button.h"
+#include "./Theme.h"
 #include <memory>
 #include <raylib.h>
 #include <vector>
@@ -27,10 +28,10 @@ constexpr float BUTTON_GAP = TOOL_GAP; // alias
 constexpr float TOOLBAR_PADDING = 8.0f;
 
 // --toolbar-radius: Toolbar container border-radius (14px)
-constexpr float TOOLBAR_RADIUS = 14.0f;
+constexpr float TOOLBAR_RADIUS = Theme::PANEL_RADIUS;
 
-// --toolbar-left: Toolbar left offset from window edge (16px)
-constexpr float TOOLBAR_LEFT = 16.0f;
+// --toolbar-left: Toolbar left offset from window edge (22px)
+constexpr float TOOLBAR_LEFT = Theme::EDGE_MARGIN;
 
 // --tool-icon-size: Icon size inside button (22px)
 constexpr float TOOL_ICON_SIZE = 22.0f;
@@ -66,16 +67,16 @@ constexpr float STATUS_BAR_HEIGHT = TOP_BAR_HEIGHT; // alias
 constexpr float TRANSITION_TIME = 0.120f;
 
 // Shared panel styling for screen-space UI panels
-constexpr Color PANEL_BG = {35, 35, 41, 255};
-constexpr Color PANEL_TEXT = {240, 240, 245, 255};
+constexpr Color PANEL_BG = Theme::PANEL_BG;
+constexpr Color PANEL_TEXT = Theme::PANEL_TEXT;
 constexpr float PANEL_ROUNDNESS = 0.2f;
-constexpr int PANEL_ROUND_SEGMENTS = 8;
+constexpr int PANEL_ROUND_SEGMENTS = Theme::PANEL_SEGMENTS;
 } // namespace ToolbarConfig
 
 class Bar : public BoundedShape {
-  Color barcolor = {35, 35, 41, 255};
-  Color borderColor = {55, 55, 65, 255};
-  Color shadowColor = {0, 0, 0, 45};
+  Color barcolor = Theme::PANEL_BG;
+  Color borderColor = Theme::PANEL_BORDER;
+  Color shadowColor = Theme::PANEL_SHADOW;
   std::vector<std::unique_ptr<Button>> allButtons;
   float roundness = 0.4667f;
   float segment = 12;

@@ -9,6 +9,7 @@
 #include "../include/ShapeFactory.h"
 #include "../include/Stroke.h"
 #include "../include/TextShape.h"
+#include "../include/Theme.h"
 #include "../include/Tool.h"
 #include "../include/Twinkle.h"
 #include "../include/ZoomIndicator.h"
@@ -36,9 +37,43 @@ bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
 }
 // state, stored once: Mode mode; unsigned edges; Rectangle startBounds; Vector2
 // grabOffset;
+void DrawDotGrid(const Camera2D &camera, float zoom) {
+  Vector2 topLeft = GetScreenToWorld2D({0.0f, 0.0f}, camera);
+  Vector2 botRight = GetScreenToWorld2D(
+      {(float)GetScreenWidth(), (float)GetScreenHeight()}, camera);
+  if (topLeft.x > botRight.x)
+    std::swap(topLeft.x, botRight.x);
+  if (topLeft.y > botRight.y)
+    std::swap(topLeft.y, botRight.y);
+
+  float spacing = Theme::DOT_GRID_BASE_SPACING;
+  while (spacing * zoom < 18.0f) {
+    spacing *= 2.0f;
+  }
+
+  float screenSpacing = spacing * zoom;
+  float fade = std::clamp((screenSpacing - 14.0f) / 14.0f, 0.35f, 1.0f);
+  Color c = Theme::DOT_GRID_COLOR;
+  Color dotColor = {
+      (unsigned char)(Theme::CANVAS_BG.r + (c.r - Theme::CANVAS_BG.r) * fade),
+      (unsigned char)(Theme::CANVAS_BG.g + (c.g - Theme::CANVAS_BG.g) * fade),
+      (unsigned char)(Theme::CANVAS_BG.b + (c.b - Theme::CANVAS_BG.b) * fade),
+      255};
+
+  float startX = std::floor(topLeft.x / spacing) * spacing;
+  float startY = std::floor(topLeft.y / spacing) * spacing;
+  float radius = std::clamp(1.25f / zoom, 0.4f, 4.0f);
+
+  for (float y = startY; y <= botRight.y; y += spacing) {
+    for (float x = startX; x <= botRight.x; x += spacing) {
+      DrawCircleV({x, y}, radius, dotColor);
+    }
+  }
+}
+
 int main() {
-  Color windowColor = {18, 18, 18, 255};
-  Window window(800, 800, "Inkling");
+  Color windowColor = Theme::CANVAS_BG;
+  Window window(1280, 820, "Inkling");
   AppFonts::Load();
   SetTargetFPS(60);
   Icons icons({"assets/icons/hand.png", "assets/icons/select.png",
@@ -426,6 +461,7 @@ int main() {
     BeginDrawing();
     ClearBackground(windowColor);
     BeginMode2D(camera);
+    DrawDotGrid(camera, Zoom);
     canvas.Draw(); // also draws the text being edited
     canvas.DrawBoundaries(Zoom);
     if (ArrowAhndlesClicked)

@@ -25,7 +25,7 @@ void Button::Draw() const {
   Color currentBg = color;
   if (activeProgress > 0.0f) {
     Color activeBg = hoverProgress > 0.0f
-      ? LerpColor(selectedColor, Color{74, 72, 118, 255}, hoverProgress)
+      ? LerpColor(selectedColor, Theme::ACCENT_HOVER_BG, hoverProgress)
       : selectedColor;
     currentBg = LerpColor(color, activeBg, activeProgress);
   } else if (hoverProgress > 0.0f) {
