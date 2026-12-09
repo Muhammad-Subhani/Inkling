@@ -14,17 +14,17 @@ Bar::Bar(Vector2 pos, float width, float height)
 }
 
 void Bar::Draw() const {
-  // Soft elevation shadow
-  Rectangle shadowRec = {bound.x - 1.0f, bound.y + 2.0f, bound.width + 2.0f,
-                         bound.height + 4.0f};
-  DrawRectangleRounded(shadowRec, roundness, (int)segment, shadowColor);
+  Theme::DrawFloatingPanel(bound, ToolbarConfig::TOOLBAR_RADIUS);
 
-  // Dark toolbar background
-  DrawRectangleRounded(bound, roundness, (int)segment, barcolor);
-
-  // Subtle 1px border
-  DrawRectangleRoundedLinesEx(bound, roundness, (int)segment, 1.0f,
-                              borderColor);
+  // Horizontal divider between Select (V) and Rectangle (R)
+  if (allButtons.size() > 2) {
+    float divY = (allButtons[1]->GetOrigin().y + allButtons[1]->getheight() +
+                  allButtons[2]->GetOrigin().y) *
+                 0.5f;
+    float inset = ToolbarConfig::TOOLBAR_PADDING + 6.0f;
+    DrawLineEx({bound.x + inset, divY}, {bound.x + bound.width - inset, divY},
+               1.0f, Theme::PANEL_SEPARATOR);
+  }
 
   // Draw buttons
   for (const auto &item : allButtons) {
@@ -59,17 +59,20 @@ void Bar::LayoutUpdate() {
     return;
   float pad = ToolbarConfig::TOOLBAR_PADDING;
   float gap = ToolbarConfig::BUTTON_GAP;
+  float divExtra =
+      (allButtons.size() > 2) ? ToolbarConfig::TOOL_DIVIDER_EXTRA : 0.0f;
   float btnH = allButtons[0]->getheight();
   float btnW = allButtons[0]->getWitdh();
 
-  bound.height =
-      allButtons.size() * btnH + (allButtons.size() - 1) * gap + 2 * pad;
+  bound.height = allButtons.size() * btnH + (allButtons.size() - 1) * gap +
+                 divExtra + 2 * pad;
   bound.width = 2 * pad + btnW;
   roundness = ToolbarConfig::TOOLBAR_RADIUS / (bound.width / 2.0f);
 
   for (size_t i = 0; i < allButtons.size(); i++) {
+    float extra = (i >= 2) ? divExtra : 0.0f;
     allButtons[i]->setOrigin(
-        Vector2{bound.x + pad, bound.y + pad + (i * (btnH + gap))});
+        Vector2{bound.x + pad, bound.y + pad + (i * (btnH + gap)) + extra});
   }
 }
 

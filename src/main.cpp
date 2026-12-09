@@ -242,12 +242,14 @@ int main() {
         MainBar.ChangePressed(TOOL_PENCIL);
       if (IsKeyPressed(KEY_T))
         MainBar.ChangePressed(TOOL_TEXT);
+      if (IsKeyPressed(KEY_K))
+        MainBar.ChangePressed(TOOL_TWINKLE);
       if (IsKeyPressed(KEY_E))
         MainBar.ChangePressed(TOOL_ERASER);
       if (IsKeyPressed(KEY_H) || IsKeyPressed(KEY_V) || IsKeyPressed(KEY_R) ||
           IsKeyPressed(KEY_D) || IsKeyPressed(KEY_O) || IsKeyPressed(KEY_A) ||
           IsKeyPressed(KEY_L) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_T) ||
-          IsKeyPressed(KEY_E)) {
+          IsKeyPressed(KEY_K) || IsKeyPressed(KEY_E)) {
         canvas.ClearSelected();
         DragForMOve = false;
         Resizing = false;
@@ -531,6 +533,9 @@ int main() {
     EndMode2D();
 
     MainBar.UpdateState(mouse);
+    if (spaceHeld || spacePanning) {
+      SetMouseCursor(MOUSE_CURSOR_RESIZE_ALL);
+    }
     MainBar.Draw();
     logo.Draw();
     DrawTopHint(logo.GetBounds().x + logo.GetBounds().width,

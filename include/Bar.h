@@ -12,17 +12,20 @@ namespace ToolbarConfig {
 // Tweak these variables to adjust sizing, spacing, positioning, and opacity:
 // =========================================================================
 
-// --tool-btn-size: Button width and height (44px)
-constexpr float TOOL_BTN_SIZE = 44.0f;
+// --tool-btn-size: Button width and height (42px)
+constexpr float TOOL_BTN_SIZE = 42.0f;
 constexpr float BUTTON_SIZE = TOOL_BTN_SIZE; // alias
 
 // --tool-btn-radius: Button corner border-radius (10px)
 constexpr float TOOL_BTN_RADIUS = 10.0f;
 constexpr float BUTTON_RADIUS = TOOL_BTN_RADIUS; // alias
 
-// --tool-gap: Gap between buttons (6px, ~50px per slot: 44px + 6px = 50px)
-constexpr float TOOL_GAP = 9.0f;
+// --tool-gap: Gap between buttons (6px)
+constexpr float TOOL_GAP = 6.0f;
 constexpr float BUTTON_GAP = TOOL_GAP; // alias
+
+// Extra gap after Select (index 1) for the horizontal divider
+constexpr float TOOL_DIVIDER_EXTRA = 10.0f;
 
 // --toolbar-padding: Toolbar container padding (8px)
 constexpr float TOOLBAR_PADDING = 8.0f;
@@ -33,16 +36,16 @@ constexpr float TOOLBAR_RADIUS = Theme::PANEL_RADIUS;
 // --toolbar-left: Toolbar left offset from window edge (22px)
 constexpr float TOOLBAR_LEFT = Theme::EDGE_MARGIN;
 
-// --tool-icon-size: Icon size inside button (22px)
-constexpr float TOOL_ICON_SIZE = 22.0f;
+// --tool-icon-size: Icon size inside button (20px)
+constexpr float TOOL_ICON_SIZE = 20.0f;
 constexpr float ICON_SIZE = TOOL_ICON_SIZE; // alias
 
 // --tool-icon-offset-y: translateY(-2px) to guarantee no collision with
 // shortcut label
 constexpr float TOOL_ICON_OFFSET_Y = -2.0f;
 
-// --tool-label-size: Shortcut label font size (11px)
-constexpr float TOOL_LABEL_SIZE = 11.0f;
+// --tool-label-size: Shortcut label font size (10.5px)
+constexpr float TOOL_LABEL_SIZE = 10.5f;
 constexpr float FONT_SIZE = TOOL_LABEL_SIZE; // alias
 
 // --tool-label-bottom: Label absolute bottom offset (3px)
