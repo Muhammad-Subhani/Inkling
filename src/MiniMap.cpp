@@ -37,8 +37,9 @@ void MiniMap::Update(const Canvas &canvas, const Camera2D &camera,
               BottomRight.y - TopLeft.y};
 
   AllShapes = canvas.GetWorldBound();
-  UnionWindow = canvas.Empty() ? viewport
-                               : canvas.GetUnionRectangleCAn(viewport, AllShapes);
+  UnionWindow = canvas.Empty()
+                    ? viewport
+                    : canvas.GetUnionRectangleCAn(viewport, AllShapes);
 
   float usableW = std::max(1.0f, miniWindow.width - 2.0f * MINIMAP_INNER_PAD);
   float usableH = std::max(1.0f, miniWindow.height - 2.0f * MINIMAP_INNER_PAD);
@@ -58,9 +59,11 @@ void MiniMap::Update(const Canvas &canvas, const Camera2D &camera,
 
   Vector2 mouse = GetMousePosition();
   if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && IsPointINMinimap(mouse)) {
+    tempPoints = mouse;
     draggingNav = true;
     Camera_Target = GetScreenToWorld2D(mouse, miniCam);
-  } else if (draggingNav && IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
+  } else if (draggingNav && IsMouseButtonDown(MOUSE_LEFT_BUTTON) &&
+             (mouse.x != tempPoints.x && mouse.y != tempPoints.y)) {
     Camera_Target = GetScreenToWorld2D(mouse, miniCam);
   } else if (!IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
     draggingNav = false;
@@ -112,7 +115,8 @@ void MiniMap::Draw(const Canvas &canvas) const {
     float vpRoundness =
         (minDim > 0.0f) ? std::clamp(cornerWorld / (minDim * 0.5f), 0.0f, 1.0f)
                         : 0.0f;
-    DrawRectangleRounded(viewport, vpRoundness, 8, Theme::MINIMAP_VIEWPORT_FILL);
+    DrawRectangleRounded(viewport, vpRoundness, 8,
+                         Theme::MINIMAP_VIEWPORT_FILL);
     DrawRectangleRoundedLinesEx(viewport, vpRoundness, 8,
                                 1.5f / std::max(localCam.zoom, 1e-4f),
                                 Theme::MINIMAP_VIEWPORT_BORDER);
@@ -129,7 +133,8 @@ void MiniMap::Draw(const Canvas &canvas) const {
                      (int)miniWindow.width - 4, (int)miniWindow.height - 4);
     Rectangle src = {0.0f, 0.0f, (float)cacheTarget.texture.width,
                      -(float)cacheTarget.texture.height};
-    DrawTextureRec(cacheTarget.texture, src, {miniWindow.x, miniWindow.y}, WHITE);
+    DrawTextureRec(cacheTarget.texture, src, {miniWindow.x, miniWindow.y},
+                   WHITE);
     EndScissorMode();
   }
 

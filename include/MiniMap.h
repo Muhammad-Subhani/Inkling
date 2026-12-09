@@ -2,6 +2,7 @@
 #include "./Canvas.h"
 #include "raylib.h"
 #include <cstdint>
+#include <raylib.h>
 
 class MiniMap {
   Rectangle miniWindow{};
@@ -17,6 +18,7 @@ class MiniMap {
   Rectangle lastUnion{};
   float lastMiniZoom = 0.0f;
   bool draggingNav = false;
+  Vector2 tempPoints;
 
 public:
   MiniMap(Vector2 cords, float height, float width);
