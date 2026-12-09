@@ -14,7 +14,10 @@ bool ToolToShape(int tool, ShapeType &out) {
   case TOOL_SELECT:
     out = ShapeType::SelectionMarquee;
     return true;
+  case TOOL_ARROW:
+    out = ShapeType::Arrow;
+    return true;
   }
 
-  return false; // hand, select, arrow, etc. aren't shapes yet
+  return false; // hand, aren't shapes yet
 }

@@ -1,11 +1,12 @@
 #pragma once
-#include "../include/TextShape.h"
+#include "Arrow.h"
 #include "BoundedShape.h"
 #include "Ellipse.h"
 #include "Frame.h"
 #include "RectangleShape.h"
 #include "Shape.h"
 #include "ShapeFactory.h"
+#include "TextShape.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -47,6 +48,13 @@ public:
   }
   bool ClickedONhandle(Vector2 p, float zoom);
   float GetAngleForFrame() const;
+  Shape *GetLatestSelected() const {
+    if (selected.size() >= 1) {
+      return selected[selected.size() - 1];
+    } else
+      return nullptr;
+  }
+  Arrow *SelectedArrow;
 
 private:
   std::vector<std::unique_ptr<Shape>> shapes;
