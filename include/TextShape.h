@@ -8,6 +8,9 @@ class TextShape : public Shape {
 public:
   explicit TextShape(Vector2 pos, float size = 24);
 
+  std::unique_ptr<Shape> Clone() const override;
+const std::string &Text() const { return text_; }
+
   // ---- Shape interface (matches main's Shape.h) ----
   void Draw() const override;
   Rectangle GetBounds() const override;

@@ -15,13 +15,13 @@ std::string FormatZoomLabel(float zoom) {
 }
 } // namespace
 
-void ZoomIndicator::UpdateLayout(float zoom) {
+void ZoomIndicator::UpdateLayout(float zoom, float rightInset) {
   std::string label = FormatZoomLabel(zoom);
   Vector2 textSize = MeasureTextEx(GetFontDefault(), label.c_str(),
                                    ZOOM_FONT_SIZE, ZOOM_TEXT_SPACING);
   float width = textSize.x + ZOOM_PADDING_X * 2.0f;
   float height = textSize.y + ZOOM_PADDING_Y * 2.0f;
-  bounds = {(float)GetScreenWidth() - width - ToolbarConfig::TOOLBAR_LEFT,
+  bounds = {(float)GetScreenWidth() - width - ToolbarConfig::TOOLBAR_LEFT - rightInset,
             (float)GetScreenHeight() - height - ToolbarConfig::TOOLBAR_LEFT,
             width, height};
 }

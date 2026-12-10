@@ -8,23 +8,110 @@
 #include <raylib.h>
 #include <utility>
 #include <vector>
+#include <cassert>
+#include <typeinfo>
 
+namespace {
+bool Near(float a, float b) { return std::fabs(a - b) < 1e-4f; }
+bool SameState(const Shape &a, const Shape &b) {
+  Rectangle x = a.GetBounds(), y = b.GetBounds();
+  return Near(a.angle, b.angle) && Near(x.x, y.x) && Near(x.y, y.y) &&
+         Near(x.width, y.width) && Near(x.height, y.height);
+}
+} // namespace
+void Canvas::BeginEdit() {
+  snapshot.clear();
+  for (Shape *s : selected)
+    snapshot.push_back(s->Clone());
+}
+
+void Canvas::EndGesture() {
+  for (auto &before : snapshot) {
+    if (!before)
+      continue;
+    for (size_t i = 0; i < shapes.size(); i++) {
+      if (shapes[i]->GetId() != before->GetId())
+        continue;
+      if (!SameState(*before, *shapes[i])) {
+        Edit e;
+        e.id = before->GetId();
+        e.index = i;
+        e.before = std::move(before);
+        e.after = shapes[i]->Clone();
+        pending.edits.push_back(std::move(e));
+      }
+      break;
+    }
+  }
+  snapshot.clear();
+  CommitGesture(); // also flushes eraser edits
+}
+
+void Canvas::CommitGesture() {
+  if (pending.Empty())
+    return;
+  history.Push(std::move(pending));
+  pending = Command{};
+}
+
+// shapes are about to be freed/replaced: drop every raw pointer into them
+void Canvas::ResetInteractionState() {
+  selected.clear();
+  SelectedArrow = nullptr;
+  mode = Mode::None;
+  AngleForGroup = 0;
+  snapshot.clear();
+}
+
+bool Canvas::Undo() {
+  if (activeText)
+    return false;
+  CommitGesture();
+  ResetInteractionState();
+  return history.Undo(shapes);
+}
+
+bool Canvas::Redo() {
+  if (activeText)
+    return false;
+  CommitGesture();
+  ResetInteractionState();
+  return history.Redo(shapes);
+}
 // Eraser tool: removes every shape hit at p (range = hit tolerance in world units)
 bool Canvas::EraseAt(Vector2 p, float range) {
   bool any = false;
-  for (size_t i = shapes.size(); i-- > 0;) { // backwards so erase() doesn't skip elements
+  for (size_t i = shapes.size(); i-- > 0;) {
     if (shapes[i]->Contains(p, range)) {
       Shape *raw = shapes[i].get();
-      // erase-remove idiom: std::remove shifts the elements that are not `raw`
-      // to the front and returns the new logical end; erase() then chops the tail
+      Edit e;
+      e.id = raw->GetId();
+      e.index = i;
+      e.before = raw->Clone();
+      pending.edits.push_back(std::move(e)); // committed on mouse release
       selected.erase(std::remove(selected.begin(), selected.end(), raw),
-                     selected.end());   // no dangling pointer in selected
-      shapes.erase(shapes.begin() + i); // unique_ptr frees the shape
+                     selected.end());
+      shapes.erase(shapes.begin() + i);
       any = true;
     }
   }
   return any;
 }
+// bool Canvas::EraseAt(Vector2 p, float range) {
+//   bool any = false;
+//   for (size_t i = shapes.size(); i-- > 0;) { // backwards so erase() doesn't skip elements
+//     if (shapes[i]->Contains(p, range)) {
+//       Shape *raw = shapes[i].get();
+//       // erase-remove idiom: std::remove shifts the elements that are not `raw`
+//       // to the front and returns the new logical end; erase() then chops the tail
+//       selected.erase(std::remove(selected.begin(), selected.end(), raw),
+//                      selected.end());   // no dangling pointer in selected
+//       shapes.erase(shapes.begin() + i); // unique_ptr frees the shape
+//       any = true;
+//     }
+//   }
+//   return any;
+// }
 
 std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
   for (size_t i = shapes.size(); i-- > 0;) { // topmost first
@@ -33,6 +120,7 @@ std::unique_ptr<TextShape> Canvas::TakeText(Vector2 p) {
       selected.erase(std::remove(selected.begin(), selected.end(),
                                  static_cast<Shape *>(t)),
                      selected.end());
+      takenIndex = i;
       std::unique_ptr<TextShape> out(t);
       shapes[i].release(); // give up ownership
       shapes.erase(shapes.begin() + i);
@@ -53,12 +141,21 @@ void Canvas::TextClick(Vector2 world) {
   while (GetCharPressed() != 0) {
   } // drop keys typed before the click
   activeText = TakeText(world); // existing text under the mouse?
+  //activeText = TakeText(world);
   if (activeText) {
+    textBefore = activeText->Clone();   // before it goes into edit mode
     activeText->SetEditing(true);
     activeText->SetCursorFromClick(world);
   } else {
+    textBefore.reset();
     activeText = std::make_unique<TextShape>(world);
   }
+  // if (activeText) {
+  //   activeText->SetEditing(true);
+  //   activeText->SetCursorFromClick(world);
+  // } else {
+  //   activeText = std::make_unique<TextShape>(world);
+  // }
 }
 
 void Canvas::UpdateText() {
@@ -72,12 +169,47 @@ void Canvas::CommitText() {
   if (!activeText)
     return;
   activeText->SetEditing(false);
-  if (!activeText->Empty())
+  std::string finalText = activeText->Text();
+
+  if (!activeText->Empty()) {
+    Edit e;
+    e.id = activeText->GetId();
+    e.index = shapes.size();
+    e.after = activeText->Clone();
     shapes.push_back(std::move(activeText));
-  activeText.reset(); // empty text is discarded
+    if (!textBefore) {                       // brand new text
+      pending.edits.push_back(std::move(e));
+    } else if (static_cast<TextShape &>(*textBefore).Text() != finalText) {
+      e.index = takenIndex;                  // edited existing text
+      e.before = std::move(textBefore);
+      pending.edits.push_back(std::move(e));
+    }
+  } else if (textBefore) {                   // existing text emptied = erased
+    Edit e;
+    e.id = textBefore->GetId();
+    e.index = takenIndex;
+    e.before = std::move(textBefore);
+    pending.edits.push_back(std::move(e));
+  }
+  activeText.reset();
+  textBefore.reset();
+  CommitGesture();
 }
 
-void Canvas::Add(std::unique_ptr<Shape> s) { shapes.push_back(std::move(s)); }
+void Canvas::Add(std::unique_ptr<Shape> s) {
+  Edit e;
+  e.id = s->GetId();
+  e.index = shapes.size();
+  e.after = s->Clone();
+  if (!e.after) {
+  TraceLog(LOG_ERROR, "Clone() missing on %s", typeid(*s).name());
+  assert(false);
+}
+  shapes.push_back(std::move(s));
+  pending.edits.push_back(std::move(e));
+  CommitGesture();
+}
+// void Canvas::Add(std::unique_ptr<Shape> s) { shapes.push_back(std::move(s)); }
 // Draw the whole canvas
 void Canvas::Draw() const {
   for (const auto &s : shapes)

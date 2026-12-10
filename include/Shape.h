@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include <raylib.h>
+#include <memory>
 #include <type_traits>
 #include <vector>
 
@@ -33,6 +34,7 @@ public:
   // this one is for the roatated rectangle
   virtual Rectangle GetVisualBounds() const = 0;
   virtual void ChangeCenterOfShape(Vector2 nCenter) = 0;
+  virtual std::unique_ptr<Shape> Clone() const { return nullptr; }
 
 protected:
   Shape();

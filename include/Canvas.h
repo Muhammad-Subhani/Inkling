@@ -12,9 +12,18 @@
 #include <memory>
 #include <raylib.h>
 #include <vector>
+#include "History.h"
+
 
 class Canvas {
 public:
+bool CanUndo() const { return !activeText && history.CanUndo(); }
+bool CanRedo() const { return !activeText && history.CanRedo(); }
+void BeginEdit();      // call on mouse press (select tool), before SetSelected
+void EndGesture();     // call on mouse release
+bool Undo();
+bool Redo();
+Arrow *SelectedArrow = nullptr;   // was uninitialized; replace the old declaration
   bool EraseAt(Vector2 p, float range); // Eraser tool (range = hit tolerance, world units)
   std::unique_ptr<TextShape> TakeText(Vector2 p);
   void Add(std::unique_ptr<Shape> s);
@@ -55,7 +64,7 @@ public:
     } else
       return nullptr;
   }
-  Arrow *SelectedArrow;
+  ///Arrow *SelectedArrow;
 
   // text editing: the text being edited lives here, outside `shapes`,
   // until it is committed
@@ -65,6 +74,13 @@ public:
   void CommitText();             // finish editing
 
 private:
+  History history;
+Command pending;                              // edits of the gesture in progress
+std::vector<std::unique_ptr<Shape>> snapshot; // clones taken by BeginEdit
+std::unique_ptr<Shape> textBefore;            // clone of a text taken for re-editing
+size_t takenIndex = 0;
+void CommitGesture();
+void ResetInteractionState();
   std::vector<std::unique_ptr<Shape>> shapes;
   std::vector<Rectangle> CopyOfShapes;
   std::vector<Shape *> selected;

@@ -4,6 +4,7 @@
 
 class Line : public Shape {
 public:
+std::unique_ptr<Shape> Clone() const override { return std::make_unique<Line>(*this); }
   Line(Vector2 a, Vector2 b) : a_(a), b_(b) {}
   void Draw() const override;
   bool Contains(Vector2 p, float range) const override;

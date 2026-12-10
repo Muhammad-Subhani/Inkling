@@ -5,6 +5,7 @@
 #include <vector>
 class Arrow : public BoundedShape {
 public:
+std::unique_ptr<Shape> Clone() const override { return std::make_unique<Arrow>(*this); }
   Arrow(Vector2 A, Vector2 B);
   void Draw() const override;
   bool Contains(Vector2 p, float range) const override;

@@ -5,6 +5,12 @@
 
 TextShape::TextShape(Vector2 pos, float size) : pos_(pos), size_(size) {}
 
+std::unique_ptr<Shape> TextShape::Clone() const {
+  auto c = std::make_unique<TextShape>(*this);
+  c->editing_ = false;   // a restored shape must not show a blinking caret
+  return c;
+}
+
 bool TextShape::Pressed(int key) {
   return IsKeyPressed(key) || IsKeyPressedRepeat(key);
 }
