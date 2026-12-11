@@ -2,7 +2,6 @@
 #include <cmath>
 #include <cstdlib>
 #include <raylib.h>
-#include <vector>
 
 void Ellipse::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
   if (bound.width <= 0.0f || bound.height <= 0.0f)
@@ -18,30 +17,48 @@ void Ellipse::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
     pts[i + 1] =
         Rotate({c.x + rx * std::cos(rad), c.y + ry * std::sin(rad)}, c, angle);
   }
+  // in minimap you dont much need the accuracy so you just
+  // draw the petals through builtin fucntion
   DrawTriangleFan(pts, SEGS + 2, fillColor);
 }
 void Ellipse::Draw() const {
+  // find the center so you can make a pivot
   float radiiX = bound.width / 2.0f;
   float radiiY = bound.height / 2.0f;
   float centerX = bound.x + radiiX;
   float centerY = bound.y + radiiY;
+  // here SEGS means the petals .. like leaf petals
+  // like pizza is in the circle but cutted intop triangular parts leafs
   constexpr int SEGS = 64;
+  // set is the angle between two rims
   float step = 360.0f / (float)SEGS;
-
+  // you make a array 0th index is center + SEGS +1 points that will acts as the
+  // rim points the last point SEG+1 will overlap on the 1th point to close the
+  // shape
   Vector2 fanPts[SEGS + 2];
+  // making hub center
   fanPts[0] = {centerX, centerY};
   for (int i = 0; i <= SEGS; i++) {
+    // starting from the 1th index of the made array to plot other points using
+    // x => center.x + radiiX * cos(deg)
+    // y => center.y + radiiY * sin(deg)
+    // the deg is negative to rotate petals anti clockwise so that mirror circle
+    // is not made
     float deg = -(float)i * step; // CCW in Y-down screen space
-    fanPts[i + 1] =
-        Rotate({centerX + radiiX * std::cos(deg * DEG2RAD),
-                centerY + radiiY * std::sin(deg * DEG2RAD)},
-               {centerX, centerY}, angle);
+    fanPts[i + 1] = Rotate({centerX + radiiX * std::cos(deg * DEG2RAD),
+                            centerY + radiiY * std::sin(deg * DEG2RAD)},
+                           {centerX, centerY}, angle);
   }
   Color bodyFill = {color.r, color.g, color.b, 18};
+  // this is builtin fucntion draws like this (0, 1, 2 ) (0 , 3, 4 ).. truangles
+  // using three points
   DrawTriangleFan(fanPts, SEGS + 2, bodyFill);
 
   float capR = thickness * 0.5f;
   for (int i = 1; i <= SEGS; i++) {
+    // the old way to draw boundaries .. join the poinst of array with the lines
+    // and at the juntion to make a circle of half of thickness  so that border
+    // looks smooth
     DrawLineEx(fanPts[i], fanPts[i + 1], thickness, color);
     DrawCircleV(fanPts[i], capR, color);
   }

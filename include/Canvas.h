@@ -16,7 +16,8 @@
 
 class Canvas {
 public:
-  bool EraseAt(Vector2 p, float range); // Eraser tool (range = hit tolerance, world units)
+  bool EraseAt(Vector2 p,
+               float range); // Eraser tool (range = hit tolerance, world units)
   std::unique_ptr<TextShape> TakeText(Vector2 p);
   void Add(std::unique_ptr<Shape> s);
   void Draw() const;
@@ -58,8 +59,14 @@ public:
     } else
       return nullptr;
   }
-  Arrow *SelectedArrow;
-
+  Arrow *SelectedArrow = nullptr;
+  const std::vector<std::unique_ptr<Shape>> &GetShapes() const {
+    return shapes;
+  }
+  void ChangeShapesVec(std::vector<std::unique_ptr<Shape>> &s) {
+    selected.clear();
+    shapes = std::move(s);
+  }
   // text editing: the text being edited lives here, outside `shapes`,
   // until it is committed
   bool IsEditingText() const { return activeText != nullptr; }

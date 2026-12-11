@@ -15,6 +15,8 @@ public:
   void ChangeCenterOfShape(Vector2 nCenter) override;
   void BeginResize() override;
   void SetBounds(Rectangle r) override;
+  Vector2 GetA() const { return a_; }
+  Vector2 GetB() const { return b_; }
 
 private:
   Vector2 Center() const;

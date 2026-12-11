@@ -26,6 +26,14 @@ public:
       Vector2 p); // caret goes to the char boundary closest to the click
   bool Empty() const { return text_.empty(); }
   void SetEditing(bool e) { editing_ = e; }
+  const std::string &GetText() const { return text_; }
+  Vector2 GetPos() const { return pos_; }
+  float GetFontSize() const { return size_; }
+  void SetText(const std::string &t) {
+    text_ = t;
+    cursor_ = t.size();
+    editing_ = false;
+  }
 
 private:
   static bool Pressed(int key);

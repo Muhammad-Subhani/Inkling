@@ -14,6 +14,7 @@
 #include "../include/Twinkle.h"
 #include "../include/UndoRedoPanel.h"
 #include "../include/ZoomIndicator.h"
+#include "../include/storage.h"
 #include "../include/window.h"
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,7 @@
 #include <memory>
 #include <ostream>
 #include <raylib.h>
+#include <string>
 #include <vector>
 Rectangle GetUnionRectangle(Rectangle a, Rectangle b) {
   return {std::min(a.x, b.x), std::min(a.y, b.y),
@@ -33,6 +35,9 @@ bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
                    const UndoRedoPanel &undoRedoPanel) {
   Rectangle barRect = {bar.GetOrigin().x, bar.GetOrigin().y,
                        bar.GetDimension().x, bar.GetDimension().y};
+  if (point.x >= barRect.x && point.x <= barRect.x + barRect.width &&
+      point.y >= barRect.y && point.y <= barRect.y + barRect.height)
+    return true;
   return CheckCollisionPointRec(point, barRect) ||
          miniMap.IsPointINMinimap(point) || logo.Contains(point) ||
          zoomIndicator.Contains(point) || undoRedoPanel.Contains(point);
@@ -123,6 +128,7 @@ int main() {
   Twinkle twinkle;
   bool runForOneTime = 1;
   Vector2 Camera_Target = {0, 0};
+  InitDialogs();
   Camera2D camera{
       {GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f}, Camera_Target, 0, 1};
   float MIN_ZOOM = 0.52f;
@@ -164,22 +170,23 @@ int main() {
   bool DragForMOve = false;
   bool Resizing = false;
   bool ArrowAhndlesClicked = false;
+  bool HandMovement = false;
   Shape *Clicked = nullptr;
   Vector2 prev{};
   float Zoom = 1;
   Vector2 Pivot_Canvas = {0, 0};
   float MiniMap_height = 152.0f;
   float MiniMap_width = 224.0f;
-  MiniMap MiniMap(
-      {(float)GetScreenWidth() - MiniMap_width - Theme::EDGE_MARGIN,
-       Theme::EDGE_MARGIN},
-      MiniMap_height, MiniMap_width);
+  MiniMap MiniMap({(float)GetScreenWidth() - MiniMap_width - Theme::EDGE_MARGIN,
+                   Theme::EDGE_MARGIN},
+                  MiniMap_height, MiniMap_width);
   Logo logo(icons.Get(TOOL_PENCIL));
   UndoRedoPanel undoRedoPanel;
   ZoomIndicator zoomIndicator;
   zoomIndicator.UpdateLayout(Zoom);
   bool Rotation = false;
   bool spacePanning = false;
+  std::string currentPath;
   while (!WindowShouldClose()) {
     SetExitKey(KEY_NULL);
 
@@ -224,7 +231,32 @@ int main() {
     Vector2 mouse = GetMousePosition();
     // this is the mouse coords needed for the actual infiinte world
     Vector2 WorldMouse = GetScreenToWorld2D(mouse, camera);
-    if (!dragging &&
+
+    // this part of code is used to give name to the title box
+    // ch is having one sharacter you entered in the buffer
+    if (logo.IsEditing()) {
+
+      int ch = GetCharPressed();
+      bool haseditted = false;
+      if (IsKeyPressed(KEY_BACKSPACE) && logo.buffer.size() > 0) {
+        logo.buffer.pop_back();
+        haseditted = true;
+      }
+      if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE)) {
+        logo.SetBoardName(logo.buffer);
+        logo.EndEditing();
+      }
+      while (ch > 0) {
+        logo.buffer.push_back((char)ch);
+        haseditted = true;
+        logo.RecalculateBounds();
+        ch = GetCharPressed();
+      }
+      if (haseditted)
+        logo.RecalculateBounds();
+    }
+
+    if (!logo.IsEditing() && !dragging &&
         !canvas.IsEditingText()) { // don't switch tools mid-drag plus ensure
                                    // typing isn't interrupted by pressing
                                    // below mentioned keys
@@ -263,7 +295,42 @@ int main() {
           canvas.Add(std::move(activeStroke));
       }
     }
+    // check if you pressed the CTRL either LEFT or Right
+    bool isCtrlDown =
+        IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    // Checking if the SHIFT is pressed because of three functionalities
+    // CTRL +S  // save once after that saving will implicityly replace the
+    // older and not open DB CTRL + SHIFT + S  opens the dialog box every time
+    // CTRL + O is used to render a file
+    bool isShiftDown = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
+    if (isCtrlDown && IsKeyPressed(KEY_S)) {
+      // open the dialog box 1 - first time 2- when shift is pressed
+      if (isShiftDown || currentPath.empty()) { // Save As, or first save
+        // what this does is that opens the saving Dialog box and returns the
+        // name you saved this name is saved locally so that in the same time if
+        // you pressed ctrl s again the dialog box will not open but the
+        // previous file will updated
+        std::string p = SelectFileToSave("board.json");
+        // save board fucntion runs every case if you do successfull save
+        // causing the JsonFromShape to run then make a Json file
+        if (!p.empty() && SaveBoard(canvas, logo.GetBoardName(), p.c_str()))
+          currentPath = p; // only remember it if saving worked
+      } else {
+        SaveBoard(canvas, logo.GetBoardName(), currentPath.c_str());
+      }
+    }
+
+    if (isCtrlDown && IsKeyPressed(KEY_O)) {
+      std::string p = SelectFileToOpen();
+      if (!p.empty() &&
+          // load board does the opposite thing fetch the json then run
+          // shapeFromJson to make new shape vector
+          LoadBoardFromFile(canvas, logo.GetBoardName(), p.c_str())) {
+        currentPath = p;
+        logo.RecalculateBounds();
+      }
+    }
     bool inBar = (mouse.x >= MainBar.GetOrigin().x &&
                   mouse.x <= MainBar.GetOrigin().x + MainBar.GetDimension().x &&
                   mouse.y >= MainBar.GetOrigin().y &&
@@ -275,6 +342,10 @@ int main() {
     bool spaceHeld = !canvas.IsEditingText() && IsKeyDown(KEY_SPACE);
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+      Rectangle barRect = {MainBar.GetOrigin().x, MainBar.GetOrigin().y,
+                           MainBar.GetDimension().x, MainBar.GetDimension().y};
+
+      logo.HitAtText(mouse);
       // the element which is clicked just now is it already selected or not ?
       // remeber the distinction
       // if there is a click on the bar its the status change
@@ -282,9 +353,7 @@ int main() {
       if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
                         undoRedoPanel)) {
         canvas.CommitText(); // finish any text being edited when clicking on UI
-        Rectangle barRect = {MainBar.GetOrigin().x, MainBar.GetOrigin().y,
-                             MainBar.GetDimension().x,
-                             MainBar.GetDimension().y};
+
         if (CheckCollisionPointRec(mouse, barRect)) {
           MainBar.SelectAbutton(mouse); // click changes pressed
           canvas.ClearSelected();
@@ -298,13 +367,15 @@ int main() {
             zoomIndicator.UpdateLayout(Zoom);
           }
         }
+      } else if (MainBar.GetPressed() == TOOL_HAND &&
+                 !CheckCollisionPointRec(mouse, barRect)) {
+        Pivot_Canvas = mouse;
+        HandMovement = true;
       } else if (spaceHeld) {
         spacePanning = true;
         Pivot_Canvas = mouse;
       } else {
-        if (MainBar.GetPressed() == TOOL_HAND) {
-          Pivot_Canvas = mouse;
-        }
+
         if (MainBar.GetPressed() == TOOL_SELECT &&
             IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
             canvas.GetSizeOfselected() >= 1) {
@@ -473,9 +544,9 @@ int main() {
     }
 
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
-        MainBar.GetPressed() == TOOL_HAND) {
-      float Xpos = mouse.x - Pivot_Canvas.x;
-      float Ypos = mouse.y - Pivot_Canvas.y;
+        MainBar.GetPressed() == TOOL_HAND && HandMovement) {
+      float Xpos = (mouse.x - Pivot_Canvas.x) / Zoom;
+      float Ypos = (mouse.y - Pivot_Canvas.y) / Zoom;
       Camera_Target = {Camera_Target.x - Xpos, Camera_Target.y - Ypos};
       Pivot_Canvas = mouse;
     }
@@ -486,6 +557,9 @@ int main() {
       Resizing = false;
       canvas.EndResize();
     }
+    if (MainBar.GetPressed() == TOOL_HAND && HandMovement &&
+        IsMouseButtonReleased(MOUSE_LEFT_BUTTON))
+      HandMovement = false;
     if (MainBar.GetPressed() == TOOL_SELECT &&
         IsMouseButtonReleased(MOUSE_LEFT_BUTTON) && ArrowAhndlesClicked) {
       Arrow *res = canvas.SelectedArrow;
@@ -534,7 +608,7 @@ int main() {
                        undoRedoPanel))
       eraser.DrawCursor(WorldMouse, Zoom);
     if (dragging && !DragForMOve && !Resizing && !Rotation &&
-        !ArrowAhndlesClicked) {
+        !ArrowAhndlesClicked && !logo.IsEditing()) {
       if (MainBar.GetPressed() == TOOL_SELECT) {
         Rectangle fresh = MakeShape(current, origin, WorldMouse)->GetBounds();
         canvas.CheckForEnclosingShapes(fresh);
@@ -566,5 +640,6 @@ int main() {
   MiniMap.Unload();
   logo.Unload();
   AppFonts::Unload();
+  QuitDialogs();
   CloseWindow();
 }

@@ -9,9 +9,15 @@ void RecatngleShape::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
   if (r.width <= 0.0f || r.height <= 0.0f)
     return;
   Vector2 c = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+  // you manually have to set the roundness of the boreders for
+  // minimap
+  // using this formula
+  // roundness = radius / (shortest side /2 )
   float minDim = std::min(r.width, r.height);
   float radius = std::min(12.0f, minDim * 0.25f);
   float roundness = (minDim > 0.0f) ? (radius / (minDim * 0.5f)) : 0.0f;
+  // after the translation the screen moves the 0,0 at the rectangle center so
+  // you tell the origin at negative halfs of the radii
   rlPushMatrix();
   rlTranslatef(c.x, c.y, 0.0f);
   rlRotatef(angle, 0.0f, 0.0f, 1.0f);
@@ -32,8 +38,8 @@ void RecatngleShape::Draw() const {
   rlPushMatrix();
   rlTranslatef(center.x, center.y, 0.0f);
   rlRotatef(angle, 0.0f, 0.0f, 1.0f);
-  Rectangle localRect = {-bound.width * 0.5f, -bound.height * 0.5f,
-                         bound.width, bound.height};
+  Rectangle localRect = {-bound.width * 0.5f, -bound.height * 0.5f, bound.width,
+                         bound.height};
   DrawRectangleRounded(localRect, roundness, 12, bodyFill);
   DrawRectangleRoundedLinesEx(localRect, roundness, 12, thickness, color);
   rlPopMatrix();

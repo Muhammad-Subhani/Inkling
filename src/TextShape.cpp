@@ -3,6 +3,7 @@
 #include "rlgl.h"
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <raylib.h>
 
 namespace {
@@ -50,10 +51,9 @@ void TextShape::Draw() const {
                 angle, size_, CAVEAT_SPACING, color);
   }
   if (editing_ && std::fmod(GetTime(), 1.0) < 0.5) {
-    float w =
-        MeasureTextEx(font, text_.substr(0, cursor_).c_str(), size_,
-                      CAVEAT_SPACING)
-            .x;
+    float w = MeasureTextEx(font, text_.substr(0, cursor_).c_str(), size_,
+                            CAVEAT_SPACING)
+                  .x;
     Vector2 top = {pos_.x + w + 2.0f, pos_.y};
     Vector2 bottom = {top.x, pos_.y + b.height};
     if (angle != 0.0f) {

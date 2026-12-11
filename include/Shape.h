@@ -34,6 +34,9 @@ public:
   // this one is for the roatated rectangle
   virtual Rectangle GetVisualBounds() const = 0;
   virtual void ChangeCenterOfShape(Vector2 nCenter) = 0;
+  float GetThickness() const { return thickness; }
+  Color GetColor() const { return color; }
+  void SetColor(Color c) { color = c; }
 
 protected:
   Shape();

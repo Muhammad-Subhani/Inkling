@@ -25,6 +25,14 @@ public:
   void ChangeThreePoints(Vector2 P);
   void DrawHandlesofArrow() const;
   bool HandlesAt(Vector2 P, float range) const;
+  Vector2 GetStartingPoint() const { return Start; }
+  void ChangeStartingPoint(Vector2 p) { Start = p; }
+  Vector2 GetMidPoints() const { return Mid; }
+  void ChangeMid(Vector2 p) { Mid = p; }
+  Vector2 GetEndPoints() const { return End; }
+  void ChangeEndPoints(Vector2 p) { End = p; }
+  float GetLength() const { return Length; }
+  void ChangeLength(float p) { Length = p; }
 
 private:
   Vector2 Start;
