@@ -94,7 +94,8 @@ public:
       float height = 0);
   void Draw() const override;
   void Add(std::unique_ptr<Button> S);
-  void UpdateState(Vector2 mouse);
+  bool UpdateState(Vector2 mouse); 
+  // void UpdateState(Vector2 mouse);
   void SelectAbutton(Vector2 mouse);
   void ChangePressed(int val) {
     pressed = val;

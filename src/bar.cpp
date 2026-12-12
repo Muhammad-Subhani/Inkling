@@ -87,20 +87,29 @@ void Bar::Add(std::unique_ptr<Button> S) {
   LayoutUpdate();
 }
 
-void Bar::UpdateState(Vector2 mouse) {
+bool Bar::UpdateState(Vector2 mouse) {
   bool anyHovered = false;
   for (auto &p : allButtons) {
     p->isHovered(mouse);
-    if (p->IsHovered()) {
+    if (p->IsHovered())
       anyHovered = true;
-    }
   }
-  if (anyHovered) {
-    SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
-  } else {
-    SetMouseCursor(MOUSE_CURSOR_DEFAULT);
-  }
+  return anyHovered; // the cursor is set once per frame by the caller
 }
+// void Bar::UpdateState(Vector2 mouse) {
+//   bool anyHovered = false;
+//   for (auto &p : allButtons) {
+//     p->isHovered(mouse);
+//     if (p->IsHovered()) {
+//       anyHovered = true;
+//     }
+//   }
+//   if (anyHovered) {
+//     SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
+//   } else {
+//     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+//   }
+// }
 
 void Bar::SetWhichButtonPressed() {
   for (size_t i = 0; i < allButtons.size(); i++) {
