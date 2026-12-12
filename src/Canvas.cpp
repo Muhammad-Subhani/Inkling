@@ -9,6 +9,23 @@
 #include <utility>
 #include <vector>
 
+// delete everything that is currently selected
+bool Canvas::DeleteSelected() {
+  if (selected.empty())
+    return false;
+  // don't leave a dangling pointer to an arrow that is about to be freed
+  if (SelectedArrow && IsSelected(SelectedArrow))
+    SelectedArrow = nullptr;
+  // erase-remove: keep every shape that is NOT selected, then chop the tail.
+  // the unique_ptrs of the removed shapes free the shapes
+  shapes.erase(std::remove_if(shapes.begin(), shapes.end(),
+                              [this](const std::unique_ptr<Shape> &s) {
+                                return IsSelected(s.get());
+                              }),
+               shapes.end());
+  selected.clear(); // now empty -> the bottom panel hides itself
+  return true;
+}
 // Eraser tool: removes every shape hit at p (range = hit tolerance in world units)
 bool Canvas::EraseAt(Vector2 p, float range) {
   bool any = false;
@@ -90,6 +107,9 @@ void Canvas::Draw() const {
 Shape *Canvas::PickAt(Vector2 p, float range) const {
   for (auto &x : shapes) {
     if (x->Contains(p, range))
+      return x.get();
+    // a filled shape can also be picked by clicking inside it
+    if (x->GetFill().a > 0 && x->ClickedInBody(p))
       return x.get();
   }
   return nullptr;

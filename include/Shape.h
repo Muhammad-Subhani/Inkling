@@ -30,14 +30,45 @@ public:
   }
   float GetDistance(Vector2 a, Vector2 b);
   void SetThickness(float val) { thickness = val; }
+  float GetThickness() const { return thickness; }
+  // does this shape have an outline whose width can change? (text does not)
+  virtual bool HasStroke() const { return true; }
+  void SetColor(Color c) { color = c; }
+  Color GetColor() const { return color; }
   // this one is for the roatated rectangle
   virtual Rectangle GetVisualBounds() const = 0;
   virtual void ChangeCenterOfShape(Vector2 nCenter) = 0;
+  virtual bool CanFill() const { return false; }
+void SetFill(Color c) { fill = c; }
+Color GetFill() const { return fill; }
 
 protected:
   Shape();
   Color color = WHITE;
+  Color fill = {0, 0, 0, 0}; // alpha 0 = no fill
   float thickness = 2;
+
+// fills a convex polygon (rect, diamond, ellipse) with the fill colour
+void FillPolygon(const std::vector<Vector2> &pts) const {
+if (fill.a == 0 || pts.size() < 3)
+    return;
+  Vector2 c{0, 0};
+  for (const Vector2 &p : pts) {
+    c.x += p.x;
+    c.y += p.y;
+  }
+  c.x /= pts.size();
+  c.y /= pts.size();
+  for (size_t i = 0; i < pts.size(); i++) {
+    Vector2 a = pts[i], b = pts[(i + 1) % pts.size()];
+    // raylib culls clockwise triangles, so fix the winding per triangle
+    float cross = (a.x - c.x) * (b.y - c.y) - (a.y - c.y) * (b.x - c.x);
+    if (cross > 0)
+      DrawTriangle(c, b, a, fill);
+    else
+      DrawTriangle(c, a, b, fill);
+  }
+}
 
 private:
   int _id;

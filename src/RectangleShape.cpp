@@ -13,6 +13,7 @@ void RecatngleShape::Draw() const {
   // drawing the rectangle by joing the four points
   // topleft ----topright
 
+  FillPolygon({TopLeft, TopRight, DownRight, DownLeft});
   DrawLineEx(TopLeft, TopRight, thickness, color);
   // downleft -- foen right
   DrawLineEx(DownLeft, DownRight, thickness, color);

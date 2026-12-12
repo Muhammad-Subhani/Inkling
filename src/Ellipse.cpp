@@ -20,6 +20,7 @@ void Ellipse::Draw() const {
                {centerX, centerY}, angle);
     points.push_back(point);
   }
+  FillPolygon(points);
   for (int i = 1; i < points.size(); i++) {
     DrawLineEx(points[i - 1], points[i], thickness, color);
   }

@@ -17,8 +17,8 @@ public:
 
 private:
   std::vector<Vector2> points;
-  Color color = WHITE;
-  float thickness = 2;
+  // Color color = WHITE;
+  // float thickness = 2;
   Rectangle Bound;
   std::vector<Vector2> original;
   Rectangle originalBounds{};

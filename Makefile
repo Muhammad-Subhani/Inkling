@@ -24,9 +24,10 @@ ${BINARY}: ${OBJ}
 
 ${BUILD_DIR}/%.cpp.o: %.cpp 
 	mkdir -p $(dir $@)
-	${CC} ${CFLAGS} -I${INCLUDE_DIR} -I${RAYLIB_PATH} -c $< -o $@
+	${CC} ${CFLAGS} -MMD -MP -I${INCLUDE_DIR} -I${RAYLIB_PATH} -c $< -o $@
 
 run: ${BINARY}
 	${BINARY}
 
 .PHONY: ${BINARY}
+-include $(OBJ:.o=.d)
