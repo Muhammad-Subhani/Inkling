@@ -29,6 +29,8 @@ json ShapeToJson(const Shape &s) {
   j["thickness"] = s.GetThickness();
   Color col = s.GetColor();
   j["color"] = {col.r, col.g, col.b, col.a};
+  Color fill = s.GetFill();
+  j["fill"] = {fill.r, fill.g, fill.b, fill.a};
   if (const auto *res = dynamic_cast<const Arrow *>(&s)) {
     Vector2 start = res->GetStartingPoint();
     Vector2 mid = res->GetMidPoints();
@@ -104,6 +106,8 @@ static void ApplyCommon(Shape &s, const json &j) {
   s.SetThickness(j.value("thickness", 2.0f));
   if (j.contains("color"))
     s.SetColor(GetColorFromJson(j["color"]));
+  if (j.contains("fill") && s.CanFill())
+    s.SetFill(GetColorFromJson(j["fill"]));
 }
 std::unique_ptr<Shape> ShapeFromJson(const json &j) {
   std::string type = j.value("type", "");
