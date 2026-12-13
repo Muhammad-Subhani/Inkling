@@ -1,139 +1,143 @@
-# Inkling: UI Redesign Requirements
+# Inkling: Property Bar Restyle + Colour-Click Bug Fix
 
-## 0. Read this first
+**Audience:** the coding agent (agy). Read this whole file before touching any code.
 
-The core of Inkling (drawing, selection, hit testing, transforms, history) is finished and working. This task is **visual only**. The goal is to make the app look exactly like the reference screenshot, `reference.png` (put it in `docs/reference.png`; it is the source of truth for every visual decision).
+## 0. Ground rules (most important)
 
-### Hard rules
+1. **Create a new branch first.** From the current working branch, run:
+   ```
+   git checkout -b fix/property-bar-style
+   ```
+   Do all work on this branch. Never commit to `main` or `ui/redesign`.
+2. **Do not change anything outside the scope below.** No refactors, no renames, no reformatting of unrelated files, no "while I'm here" improvements, no dependency changes, no Makefile changes.
+3. **Do not break existing behaviour.** Selection, marquee, hit testing, move/resize/rotate, tools, pan/zoom, minimap, undo/redo, save/load (JSON) must all work exactly as they do now.
+4. **Only touch the bottom property bar** (drawing/layout code, colour constants it uses) and the one input bug described in section 3.
+5. If something in this file is ambiguous, choose the smallest possible change. Do not invent features.
+6. Commit in small steps with clear messages (one commit for the restyle, one for the bug fix).
 
-1. **Work on a new branch.** Create `ui/redesign` from the current main branch before touching anything. Commit in small steps (one commit per section below) so any step can be reverted.
-2. **Do not change core logic.** Do not modify hit testing, selection, marquee logic, transforms, coordinate math, history, or tool behaviour.
-3. **Hit areas must not shrink or move.** If a handle, edge, or marquee gets a nicer look, the area that responds to the mouse must stay identical to what it is today. If hit-testing code reads a visual constant (handle size, padding, stroke width), keep that constant as is and draw the new visual separately.
-4. **Verify after every visual change** using the checklist in section 9. A pretty UI that breaks selection is a failed task.
-5. **Out of scope for now** (these are the next job, do not build them):
-   - The colour palettes (Border colours, Body colours)
-   - The bottom property bar (Rectangle label, Border, Body, Width, Text size, layer/duplicate/lock/delete buttons)
+## 1. Reference
 
-   Everything else in the reference is in scope.
+The reference image is `refrence.png` (the Inkling screenshot with a selected rotated rectangle "file one" and the bottom bar showing `Rectangle | Border | Body | Width | Text size | icons`). The current implementation screenshot shows a bar that is functionally similar but looks different. **Make the bar look like the reference.**
 
----
+## 2. Task A: Restyle the bottom property bar to match the reference
 
-## 1. Fonts
+### 2.1 Keep my widgets, do NOT add new ones
 
-Font files are already in the project at `assets/Fonts/` (folders `Caveat`, `Inter`, `Roboto`). The current screenshot shows a monospace/pixel fallback font everywhere, which means no font is loaded yet.
+The reference bar contains extra buttons that I have **not** implemented and do **not** want added in this task:
 
-| Use | Font | Weights |
-|---|---|---|
-| All UI text: the hint at the top, labels, the zoom percentage, the "Untitled board" label, tooltips and shortcut letters | **Inter** | 400, 500, 600 |
-| Logo / heading ("Inkling") | **Inter** SemiBold (600) | 600 |
-| Text **on the canvas** (text inside shapes, standalone text objects such as "draw anything") | **Caveat** | 400 (Bold 700 if present) |
+- Layers / stack icon
+- Copy / duplicate icon
+- Lock icon
 
-- Load them with `@font-face` pointing at the local files (prefer `.woff2`; fall back to `.ttf`). Use `font-display: swap`.
-- Roboto is not used by the design. Do not apply it anywhere.
-- **Canvas text must use Caveat too.** If text is drawn with canvas `ctx.font` (or SVG text), make sure the font is fully loaded before the first render (`document.fonts.load('24px Caveat')` and `document.fonts.ready`), then redraw. Otherwise the canvas silently uses a fallback font.
-- Any text measurement used for sizing text boxes must use the same font as rendering. If switching to Caveat changes measured widths, make sure the text box and its hit area still match the rendered text.
+**Do not add these.** Keep only the widgets I already have (shape label chip, Border colours, Body colours, Width, delete/trash, and any others currently in my bar). Where the reference shows a `Text size` group (A- / 24 / A+), only keep it if it already exists in my bar; do not add it if it is missing.
 
----
+The delete (trash) button stays, styled like the reference (muted red icon).
 
-## 2. Global look
+### 2.2 Visual spec (sampled from the reference screenshot, 1600x1000)
 
-- App background: very dark, near-black (about `#111113`). Sample exact values from `reference.png`.
-- The infinite plane has a **subtle dot grid**. Dots are small, low contrast, evenly spaced, and they must **pan and zoom with the canvas** (they are part of the world, not a fixed overlay). Keep the dots from becoming noise at low zoom: fade or increase the spacing when zoomed far out.
-- Floating panels (logo, toolbar, minimap, undo/redo, zoom) share one style: dark surface slightly lighter than the background (about `#1a1a1f`), 1px subtle border, rounded corners (about 12 to 14px), soft shadow. Use CSS variables or design tokens so the bottom bar can reuse them later.
-- Accent colour is a soft purple/indigo (the active tool background and the selection outline). Sample it from the reference.
+Match these as closely as possible. All values are exact samples from the reference.
 
----
+**Surfaces**
 
-## 3. Top-left: logo panel
-
-Exactly as in the reference:
-
-- A pill/panel containing a **pencil icon** (outline style, purple), then the word **Inkling** in Inter SemiBold, then a thin separator, then a smaller, muted **"Untitled board"** label.
-- The current build only shows the logo with no board label. Add "Untitled board" as a static label (do not build renaming or board logic).
-- The logo must match the reference in icon, weight, size, spacing, and colours.
-
-## 4. Top-centre: hint text
-
-- Small muted text centred at the top: **"Hold Space and drag to pan · scroll to zoom"**.
-- "Space" is slightly brighter/heavier than the rest, as in the reference.
-- Inter, no background, not interactive (`pointer-events: none`) so it never blocks the canvas.
-
-## 5. Left toolbar
-
-- Vertical floating panel, vertically centred on the left, matching the reference spacing, size, and corner radius.
-- Tools in order, with the shortcut letter shown small at the bottom-right of each button, as in the reference: Hand (H), Select (V), a small divider, Rectangle (R), Diamond (D), Ellipse (O), Arrow (A), Line (L), Pencil (P), Text (T), Eraser (E).
-- The current build also has a magic-wand tool (K). **Keep it**; it is a real feature. Style its icon to match the others and place it where it currently is relative to Text and Eraser.
-- Match the reference icon style: thin consistent stroke, same size, same colour. The current icons are inconsistent (some filled, some outlined, a different Text icon, a different Line icon). The Line tool icon is a diagonal line, and the Text tool icon is a serif "T", as in the reference.
-- Active tool: rounded square with a purple/indigo background and a light icon. Hover state: a subtle lighter background.
-- Do not change which keys activate which tool.
-
-## 6. Bottom-left (undo/redo) and bottom-right (zoom)
-
-- Undo/redo: small floating panel with two circular-arrow icon buttons, bottom-left, as in the reference. Disabled state is dimmed (redo is dim in the reference). Behaviour is unchanged.
-- Zoom: floating panel bottom-right with `−`, the percentage (e.g. `100%`), and `+`, as in the reference. Behaviour is unchanged.
-- (The bottom-centre property bar is **not** part of this task. Leave a clear empty area for it, and do not place anything where it will go.)
-
-## 7. Minimap (top-right)
-
-Match the reference panel: same size, position, corner radius, border, and background. Inside it:
-
-- A **viewport indicator**: a purple outlined rectangle showing what part of the world is visible, with a slightly translucent fill, as in the reference.
-- Each canvas object is drawn in the minimap as a **miniature of its real shape**. Currently everything is a plain rectangle, which is wrong. New rules:
-
-| Canvas object | Minimap rendering |
+| Element | Colour |
 |---|---|
-| Rectangle | Filled rounded rectangle |
-| Diamond | Filled diamond |
-| Ellipse / circle | Filled ellipse (a circle stays a circle) |
-| Arrow | A **thick line** following the arrow's path (straight segment from start to end is enough; no arrowhead needed) |
-| Line | A thick line |
-| Text | A filled box matching the text's bounding box |
-| Freehand (pencil) stroke | Thin polyline of the stroke, simplified or downsampled |
+| Canvas background | `#121214` |
+| Bar / toolbar / panel background | `#1B1A1F` |
+| Label chip background ("Rectangle") | `#26262F` |
+| Dividers between groups | `#222126` (1 px, subtle, vertical) |
+| Selected / active item (width button, active tool) | `#3B386F` |
 
-- **Rotation must be respected.** A rotated rectangle, diamond, ellipse, or text box appears rotated in the minimap by the same angle around the same centre.
-- Fill is a muted grey-blue (as in the reference). Shapes are drawn simply, with no text and no fine detail.
-- Minimap scale: it fits all content plus the viewport with some padding (as it does today). Only the drawing changes. If the minimap supports click or drag to navigate, that must work exactly as before.
-- The minimap must stay performant with many objects (do not redraw on every mouse move if nothing changed).
+**Border colour palette (6 swatches, in this exact order)**
 
----
+| # | Name | Hex |
+|---|---|---|
+| 1 | white / light grey | `#E6E5EA` |
+| 2 | red | `#FD8B8C` |
+| 3 | green | `#7EE1A0` |
+| 4 | blue | `#7DB7FF` |
+| 5 | purple | `#A4A0FE` |
+| 6 | yellow | `#FFD478` |
 
-## 8. Canvas objects (the infinite plane)
+**Body (fill) colour palette (4 swatches, in this exact order)**
 
-The infinite plane must look exactly like the reference. Study these items and match them:
+| # | Name | Value |
+|---|---|---|
+| 1 | none / transparent | Dark circle with a diagonal red slash (red approx. `#FA9196`) |
+| 2 | dark indigo | `#33325C` |
+| 3 | dark blue | `#25374F` |
+| 4 | dark green | `#25402F` |
 
-- **Shapes** (rectangle, diamond, ellipse): rounded corners on rectangles, 2px-ish borders, subtle dark body fill, crisp anti-aliased edges. Colours come from existing shape properties, so do not redesign the palette (that is the next job). Only match geometry, stroke thickness, and corner radii.
-- **Text inside shapes and standalone text**: Caveat, centred in the shape, as in the reference ("file one", "idea", "sync", "draw anything").
-- **Arrows**: open (V-shaped) arrowheads, smooth stroke, solid or dashed (the reference has a dashed one), round line caps and joins.
-- **Pencil strokes**: smooth, round caps and joins (like the yellow wave in the reference).
-- **Selection**:
-  - Thin purple outline around the selected object (rotated with it).
-  - Small square resize handles at the corners (white/dark fill with a purple border).
-  - A **rotation handle**: a small circle on a short stem above the top edge, as in the reference.
-  - Visual size of handles may be tuned to match the reference, but the **hit areas must remain what they are now**.
-- **Selection marquee** (drag-select box): subtle translucent purple fill with a thin purple border. Restyling only.
-- Nothing visual may change the world-space geometry used for hit testing (bounds, rotation, padding). If a visual needs extra padding (for example a glow), draw it outside the hit-test path.
+> The palettes must be **exactly** these colours and in this order. Do not "improve" or adjust them. The same colour values should be used when a swatch is applied to a shape, so the shape's border/body shows the same colour as the swatch.
 
----
+**Swatch style**
 
-## 9. Verification checklist (do this after every section)
+- Perfectly circular swatches, about 24 px diameter, about 9 px gap between them (in the 1600x1000 reference).
+- The **currently selected** swatch has a clear light ring (about 2 px, near white) separated from the fill by a thin gap. Unselected swatches have no ring.
+- Swatches are vertically centred in the bar.
 
-Test all of this manually and confirm nothing changed in behaviour:
+**Bar container**
 
-- [ ] Click to select a rectangle, diamond, ellipse, arrow, line, pencil stroke, text. Selection works at the same places as before (edges, fills, near-miss tolerance).
-- [ ] Marquee drag-select picks the same objects as before, including partially overlapping and rotated ones.
-- [ ] Resize handles: all corners and edges still grab and resize correctly.
-- [ ] Rotation handle still grabs and rotates. Hit-test of rotated shapes still correct after rotating.
-- [ ] Eraser removes the same objects as before.
-- [ ] Text: create, edit, and select text; the box matches the rendered Caveat text.
-- [ ] Pan (Space+drag, Hand tool) and zoom (scroll, zoom buttons) work. Hit-testing stays accurate at zoom levels like 50%, 100%, and 200%.
-- [ ] Every tool key works (H V R D O A L P T K E).
-- [ ] Undo/redo work.
-- [ ] Minimap: viewport rectangle tracks pan/zoom, and each object type renders as its correct miniature, rotated correctly.
-- [ ] No console errors. No fallback fonts visible anywhere.
+- Floating, horizontally centred at the bottom of the window, with a margin of roughly 25 px from the bottom edge.
+- Rounded corners (approx. 12 to 14 px radius), background `#1B1A1F`, with a very subtle 1 px border slightly lighter than the background and a soft shadow if the renderer supports it.
+- Height about 65 px, with comfortable horizontal padding (about 16 px) and equal spacing between groups, separated by the subtle vertical dividers.
 
-## 10. Definition of done
+**Group labels**
 
-- Side by side with `reference.png`, the logo panel, hint, toolbar, undo/redo, zoom, minimap, dot grid, shapes, text, arrows, strokes, and selection visuals match.
-- Only the colour palettes and the bottom property bar are visibly missing (next job).
-- Hit-testing and selection behave identically to the pre-redesign branch.
-- Work is committed on `ui/redesign`, ready for review. **Do not merge it into main.**
+- Small muted labels ("Border", "Body", "Width") sitting **above** their controls, about 11 to 12 px, Inter font, muted grey (about `#8A8A93`).
+- The shape-name chip ("Rectangle") on the far left: small icon + text in Inter, about 14 px, light colour (about `#E6E5EA`), inside a rounded chip with background `#26262F`.
+
+**Width control**
+
+- Three buttons showing a thin, medium and thick horizontal line.
+- The selected one has a rounded-rectangle highlight in `#3B386F`; the line inside is white/light.
+
+**Delete button**
+
+- Trash icon in a muted red (about `#E4676B`), no background until hovered (subtle hover state).
+
+**Fonts**
+
+- Use **Inter** from `assets/Fonts` for all bar text (already in the project). Do not load any other font.
+
+### 2.3 Behaviour must stay the same
+
+Only the look changes. The same swatch/width/delete buttons must do exactly what they do now when clicked. Do not change what any control does, only how it looks.
+
+## 3. Task B: Fix the "shape drifts below the bottom bar when I click a colour" bug
+
+### Symptom
+
+With a shape selected, clicking a colour swatch in the bottom bar changes the colour, but **the selected shape also jumps/drifts to the position where I clicked** (which is below/behind the bottom bar). It should stay exactly where it is.
+
+### Likely cause (verify before changing)
+
+The click on the bar is not being consumed by the UI, so the same mouse press/drag **also reaches the canvas input logic**, which treats it as a move/drag on the selected shape (the shape follows the mouse or snaps to the click position).
+
+### Required fix
+
+1. Find where mouse input is processed for the canvas (selection / drag / resize / rotate handling).
+2. Before any canvas interaction starts, check whether the mouse is over the property bar (and, for consistency, any other UI panel I already have, but only if the same bug exists there). If it is, **the canvas must ignore that press entirely**: it must not start a drag, must not change selection, must not deselect, and must not move or resize anything.
+3. Make sure a drag that **starts on the canvas** is unaffected, and that a press that **starts on the bar** never turns into a canvas drag even if the mouse moves while held.
+4. After the fix, clicking any Border/Body swatch, Width button, or the delete button must leave the shape's position, size and rotation completely unchanged (delete obviously removes it).
+5. The bar's hit-test rectangle must match the bar's drawn rectangle (including after the restyle, since sizes change). If the bar size is computed in one place, reuse that same value for hit-testing instead of duplicating numbers.
+
+## 4. Acceptance checklist
+
+- [ ] Work is on branch `fix/property-bar-style`, nothing committed to other branches.
+- [ ] Project still builds and runs with `make run` with no new warnings or errors.
+- [ ] Bar visually matches the reference (colours, swatch style, labels, spacing, rounded container, dividers), using Inter.
+- [ ] Border palette: 6 swatches, exact hex values and order from section 2.2.
+- [ ] Body palette: 4 swatches (none/transparent with red slash, then 3 dark fills), exact values and order.
+- [ ] The swatch actually applied to a shape uses the same colour as shown on the swatch.
+- [ ] No lock, copy or layers buttons were added.
+- [ ] Clicking any swatch or width button does **not** move, resize or rotate the selected shape.
+- [ ] Clicking on empty canvas still deselects; dragging shapes, marquee, resize handles, rotation handle still work as before.
+- [ ] Pan, zoom, minimap, undo/redo, save/load unchanged.
+- [ ] `git diff main --stat` shows changes only in the files related to the property bar and the input handling.
+
+## 5. Report back
+
+When done, reply with:
+1. The list of files changed, each with a one-line reason.
+2. The root cause of the drifting bug in your own words.
+3. Anything you noticed but deliberately did **not** change.
