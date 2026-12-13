@@ -13,6 +13,7 @@ public:
   explicit BottomPanel(float scale = 1.0f);
 
   void Draw() const;                  // call after EndMode2D()
+  void UpdateHover(Vector2 p);        // update hover state for subtle button feedback
   bool Contains(Vector2 p) const;     // for IsPointOverUI
   Hit HitTest(Vector2 p) const;       // no state change
   Hit HandleClick(Vector2 p);         // hit test + updates selection state
@@ -39,6 +40,9 @@ private:
   bool visible = false; // only shown while exactly one shape is selected
   bool fillEnabled = true;
   bool widthEnabled = true;
+  Hit hover{};
+  float EffectiveScale() const;
+  Rectangle PanelRect() const;
   Vector2 Origin() const;
   Vector2 P(float x, float y) const;  // design-space -> screen
   Vector2 BorderPos(int i) const;

@@ -1,26 +1,44 @@
 #include "../include/BottomPanel.h"
+#include "../include/Fonts.h"
+#include "../include/Theme.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-const Color PANEL_BG{35, 35, 41, 255};
-const Color PANEL_BORDER{55, 55, 65, 255};
-const Color CHIP_BG{45, 45, 54, 255};
-const Color SELECTED_BG{64, 62, 106, 255};
-const Color LABEL{200, 200, 208, 190};
-const Color DANGER{255, 110, 110, 255};
+const Color PANEL_BG = Theme::PANEL_BG;         // #1B1A1F
+const Color PANEL_BORDER = Theme::PANEL_BORDER; // #2B2A2F
+const Color DIVIDER_COLOR{34, 33, 38, 255};     // #222126
+const Color CHIP_BG{38, 38, 47, 255};           // #26262F
+const Color CHIP_FG{230, 229, 234, 255};        // #E6E5EA
+const Color SELECTED_BG = Theme::ACCENT_BG;     // #3B386F
+const Color LABEL_COLOR{138, 138, 147, 255};    // #8A8A93
+const Color RING_COLOR{235, 234, 240, 255};
+const Color NONE_CIRCLE_BG{28, 27, 34, 255};
+const Color NONE_SLASH_COLOR{250, 145, 150, 255}; // #FA9196
+const Color DANGER{228, 103, 107, 255};           // #E4676B
+const Color DANGER_HOVER_BG{228, 103, 107, 28};
 const float WIDTH_VALUES[3] = {2, 4, 6}; // thin, regular, bold
 
-const Color BORDER_COLORS[6] = {{235, 235, 240, 255}, {255, 128, 128, 255},
-                                {110, 220, 150, 255}, {100, 170, 255, 255},
-                                {170, 150, 255, 255}, {255, 205, 100, 255}};
+const Color BORDER_COLORS[6] = {{230, 229, 234, 255},  // #E6E5EA
+                                {253, 139, 140, 255},  // #FD8B8C
+                                {126, 225, 160, 255},  // #7EE1A0
+                                {125, 183, 255, 255},  // #7DB7FF
+                                {164, 160, 254, 255},  // #A4A0FE
+                                {255, 212, 120, 255}}; // #FFD478
 const Color BODY_COLORS[4] = {{0, 0, 0, 0},
-                              {38, 38, 70, 255},
-                              {30, 48, 80, 255},
-                              {30, 62, 48, 255}};
+                              {51, 50, 92, 255},  // #33325C
+                              {37, 55, 79, 255},  // #25374F
+                              {37, 64, 47, 255}}; // #25402F
 
-constexpr float W = 766.0f, H = 66.0f, MARGIN = 27.0f; // design size (px)
+constexpr float W = 757.0f, H = 65.0f, MARGIN = 25.0f; // design size (px)
+constexpr float PANEL_RADIUS = 13.0f;
 constexpr float SWATCH_R = 12.0f;
+constexpr float SWATCH_STEP = 33.0f;
+constexpr float WIDTH_BTN_W = 38.0f;
+constexpr float WIDTH_BTN_H = 34.0f;
+constexpr float WIDTH_BTN_RADIUS = 8.0f;
+constexpr float DELETE_BTN_SIZE = 34.0f;
+constexpr float DELETE_BTN_RADIUS = 8.0f;
 
 Rectangle Box(Vector2 c, float w, float h) {
   return {c.x - w / 2, c.y - h / 2, w, h};
@@ -29,18 +47,37 @@ Rectangle Box(Vector2 c, float w, float h) {
 
 BottomPanel::BottomPanel(float s) : scale(s) {}
 
+float BottomPanel::EffectiveScale() const {
+  float availW = (float)GetScreenWidth() - 330.0f;
+  if (availW <= 0.0f)
+    return scale;
+  return std::min(scale, std::max(0.55f, availW / W));
+}
 Vector2 BottomPanel::Origin() const {
-  return {((float)GetScreenWidth() - W * scale) / 2.0f,
-          (float)GetScreenHeight() - (H + MARGIN) * scale};
+  float s = EffectiveScale();
+  return {((float)GetScreenWidth() - W * s) / 2.0f,
+          (float)GetScreenHeight() - (H + MARGIN) * s};
+}
+Rectangle BottomPanel::PanelRect() const {
+  float s = EffectiveScale();
+  Vector2 o = Origin();
+  return {o.x, o.y, W * s, H * s};
 }
 Vector2 BottomPanel::P(float x, float y) const {
+  float s = EffectiveScale();
   Vector2 o = Origin();
-  return {o.x + x * scale, o.y + y * scale};
+  return {o.x + x * s, o.y + y * s};
 }
-Vector2 BottomPanel::BorderPos(int i) const { return P(179 + 33.0f * i, 43); }
-Vector2 BottomPanel::BodyPos(int i) const { return P(404 + 33.0f * i, 43); }
-Vector2 BottomPanel::WidthPos(int i) const { return P(570 + 42.5f * i, 41); }
-Vector2 BottomPanel::DeletePos() const { return P(728, 33); }
+Vector2 BottomPanel::BorderPos(int i) const {
+  return P(179.0f + SWATCH_STEP * i, 41.5f);
+}
+Vector2 BottomPanel::BodyPos(int i) const {
+  return P(404.0f + SWATCH_STEP * i, 41.5f);
+}
+Vector2 BottomPanel::WidthPos(int i) const {
+  return P(570.0f + 42.5f * i, 40.5f);
+}
+Vector2 BottomPanel::DeletePos() const { return P(724.0f, 32.5f); }
 Color BottomPanel::GetBodyColor() const {
   return selBody >= 0 ? BODY_COLORS[selBody] : BODY_COLORS[0];
 }
@@ -87,9 +124,13 @@ void BottomPanel::SetBorderColor(Color c) {
 }
 
 bool BottomPanel::Contains(Vector2 p) const {
-   if (!visible) return false;
-  Vector2 o = Origin();
-  return CheckCollisionPointRec(p, {o.x, o.y, W * scale, H * scale});
+  if (!visible)
+    return false;
+  return CheckCollisionPointRec(p, PanelRect());
+}
+
+void BottomPanel::UpdateHover(Vector2 p) {
+  hover = visible ? HitTest(p) : Hit{};
 }
 
 BottomPanel::Hit BottomPanel::HitTest(Vector2 p) const {
@@ -97,28 +138,28 @@ BottomPanel::Hit BottomPanel::HitTest(Vector2 p) const {
   if (!Contains(p))
     return r;
   r.part = Part::Panel;
-  float sr = SWATCH_R * scale;
+  float s = EffectiveScale();
+  float sr = SWATCH_R * s;
 
   for (int i = 0; i < 6; i++)
     if (CheckCollisionPointCircle(p, BorderPos(i), sr))
       return {Part::Border, i};
-      
-  if (fillEnabled) 
-    {
-      for (int i = 0; i < 4; i++)
+
+  if (fillEnabled) {
+    for (int i = 0; i < 4; i++)
       if (CheckCollisionPointCircle(p, BodyPos(i), sr))
         return {Part::Body, i};
-    }
-
-  if (widthEnabled)
-  {
-    for (int i = 0; i < 3; i++)
-    if (CheckCollisionPointRec(p, Box(WidthPos(i), 40 * scale, 40 * scale)))
-      return {Part::Width, i};
   }
-  
 
-  if (CheckCollisionPointRec(p, Box(DeletePos(), 32 * scale, 32 * scale)))
+  if (widthEnabled) {
+    for (int i = 0; i < 3; i++)
+      if (CheckCollisionPointRec(
+              p, Box(WidthPos(i), WIDTH_BTN_W * s, WIDTH_BTN_H * s)))
+        return {Part::Width, i};
+  }
+
+  if (CheckCollisionPointRec(
+          p, Box(DeletePos(), DELETE_BTN_SIZE * s, DELETE_BTN_SIZE * s)))
     return {Part::Delete, 0};
   return r;
 }
@@ -135,9 +176,10 @@ BottomPanel::Hit BottomPanel::HandleClick(Vector2 p) {
 }
 
 void BottomPanel::DrawToolGlyph(Vector2 c) const {
-  auto k = [&](float v) { return v * scale; };
+  float s = EffectiveScale();
+  auto k = [&](float v) { return v * s; };
   auto pt = [&](float x, float y) { return Vector2{c.x + k(x), c.y + k(y)}; };
-  const Color col{210, 210, 216, 255};
+  const Color col = CHIP_FG;
   const float t = std::max(1.0f, k(1.5f));
   auto seg = [&](float x1, float y1, float x2, float y2) {
     DrawLineEx(pt(x1, y1), pt(x2, y2), t, col);
@@ -202,7 +244,8 @@ void BottomPanel::DrawToolGlyph(Vector2 c) const {
 }
 
 void BottomPanel::DrawTrash(Vector2 c) const {
-  auto k = [&](float v) { return v * scale; };
+  float s = EffectiveScale();
+  auto k = [&](float v) { return v * s; };
   float t = std::max(1.0f, k(1.5f));
   DrawLineEx({c.x - k(8), c.y - k(5)}, {c.x + k(8), c.y - k(5)}, t, DANGER);
   DrawLineEx({c.x - k(3), c.y - k(8)}, {c.x + k(3), c.y - k(8)}, t, DANGER);
@@ -212,74 +255,109 @@ void BottomPanel::DrawTrash(Vector2 c) const {
 }
 
 void BottomPanel::Draw() const {
-   if (!visible) return;
-  auto k = [&](float v) { return v * scale; };
-  auto fs = [&](float v) { return (int)std::round(v * scale); };
-  Vector2 o = Origin();
-  Rectangle panel{o.x, o.y, k(W), k(H)};
+  if (!visible)
+    return;
+  float s = EffectiveScale();
+  auto k = [&](float v) { return v * s; };
+  Rectangle panel = PanelRect();
+  float panelRoundness = Theme::RoundnessFor(panel, k(PANEL_RADIUS));
 
   // shadow, background, border
-  DrawRectangleRounded({panel.x - 1, panel.y + 2, panel.width + 2, panel.height + 4},
-                       0.25f, 12, {0, 0, 0, 45});
-  DrawRectangleRounded(panel, 0.25f, 12, PANEL_BG);
-  DrawRectangleRoundedLinesEx(panel, 0.25f, 12, 1.0f, PANEL_BORDER);
+  DrawRectangleRounded(
+      {panel.x - 1.0f, panel.y + 3.0f, panel.width + 2.0f, panel.height + 4.0f},
+      panelRoundness, Theme::PANEL_SEGMENTS, Theme::PANEL_SHADOW);
+  DrawRectangleRounded(panel, panelRoundness, Theme::PANEL_SEGMENTS, PANEL_BG);
+  DrawRectangleRoundedLinesEx(panel, panelRoundness, Theme::PANEL_SEGMENTS,
+                              1.0f, PANEL_BORDER);
 
-  // dividers
-  const float dividers[4] = {150, 375, 534, 691};
+  // subtle 1 px vertical dividers
+  const float dividers[4] = {150.0f, 374.0f, 533.0f, 691.0f};
   for (float x : dividers)
-    DrawLineV(P(x, 16), P(x, 50), PANEL_BORDER);
+    DrawLineEx(P(x, 16.0f), P(x, 49.0f), 1.0f, DIVIDER_COLOR);
 
-  // tool chip
-  DrawToolGlyph(P(36, 33));
-static const char *toolNames[] = {"Hand",    "Select",  "Rectangle", "Diamond",
-                                  "Ellipse", "Arrow",   "Line",      "Pencil",
-                                  "Text",    "Twinkle", "Eraser"};
-const char *toolName = (tool >= 0 && tool < 11) ? toolNames[tool] : "";
-DrawText(toolName, (int)P(53, 26).x, (int)P(53, 26).y, fs(14), {240, 240, 245, 255});
+  // shape-name chip
+  Rectangle chipRect{P(16.0f, 12.5f).x, P(16.0f, 12.5f).y, k(118.0f), k(40.0f)};
+  DrawRectangleRounded(chipRect, Theme::RoundnessFor(chipRect, k(9.0f)), 8,
+                       CHIP_BG);
+  DrawToolGlyph(P(35.0f, 32.5f));
+  static const char *toolNames[] = {"Hand",    "Select",  "Rectangle", "Diamond",
+                                    "Ellipse", "Arrow",   "Line",      "Pencil",
+                                    "Text",    "Twinkle", "Eraser"};
+  const char *label =
+      (tool >= 0 && tool < 11) ? toolNames[tool] : toolName.c_str();
+  const Font &chipFont = AppFonts::UiMedium();
+  float chipFontSize = k(14.0f);
+  Vector2 chipTextSz = MeasureTextEx(chipFont, label, chipFontSize, 0.0f);
+  DrawTextEx(chipFont, label,
+             {P(51.0f, 0.0f).x,
+              chipRect.y + (chipRect.height - chipTextSz.y) * 0.5f},
+             chipFontSize, 0.0f, CHIP_FG);
 
-  // labels
-  DrawText("Border", (int)P(166, 11).x, (int)P(166, 11).y, fs(11), LABEL);
-  DrawText("Body", (int)P(391, 11).x, (int)P(391, 11).y, fs(11), LABEL);
-  DrawText("Width", (int)P(550, 6).x, (int)P(550, 6).y, fs(11), LABEL);
+  // group labels (Inter)
+  const Font &labelFont = AppFonts::UiRegular();
+  float labelFontSize = k(11.5f);
+  DrawTextEx(labelFont, "Border", P(167.0f, 9.0f), labelFontSize, 0.0f,
+             LABEL_COLOR);
+  DrawTextEx(labelFont, "Body", P(392.0f, 9.0f), labelFontSize, 0.0f,
+             LABEL_COLOR);
+  DrawTextEx(labelFont, "Width", P(551.0f, 7.0f), labelFontSize, 0.0f,
+             LABEL_COLOR);
 
   // border swatches
   for (int i = 0; i < 6; i++) {
     Vector2 c = BorderPos(i);
     DrawCircleV(c, k(SWATCH_R), BORDER_COLORS[i]);
     if (i == selBorder)
-      DrawRing(c, k(SWATCH_R + 2), k(SWATCH_R + 4), 0, 360, 32, WHITE);
+      DrawRing(c, k(SWATCH_R + 1.5f), k(SWATCH_R + 3.3f), 0, 360, 36,
+               RING_COLOR);
   }
 
-  // body swatches (index 0 = none, drawn with a slash)
+  // body swatches (index 0 = none, dark circle with diagonal red slash)
   for (int i = 0; i < 4; i++) {
     Vector2 c = BodyPos(i);
     if (i == 0) {
-      DrawCircleV(c, k(SWATCH_R), {50, 50, 58, 255});
-      DrawLineEx({c.x - k(8), c.y + k(8)}, {c.x + k(8), c.y - k(8)}, k(2), DANGER);
+      DrawCircleV(c, k(SWATCH_R), NONE_CIRCLE_BG);
+      DrawRing(c, k(SWATCH_R - 0.8f), k(SWATCH_R), 0, 360, 36,
+               {48, 47, 56, 255});
+      DrawLineEx({c.x - k(7.5f), c.y + k(7.5f)},
+                 {c.x + k(7.5f), c.y - k(7.5f)}, k(2.0f), NONE_SLASH_COLOR);
     } else {
       DrawCircleV(c, k(SWATCH_R), BODY_COLORS[i]);
-      DrawRing(c, k(SWATCH_R - 1), k(SWATCH_R), 0, 360, 32, PANEL_BORDER);
     }
     if (i == selBody)
-      DrawRing(c, k(SWATCH_R + 2), k(SWATCH_R + 4), 0, 360, 32, WHITE);
+      DrawRing(c, k(SWATCH_R + 1.5f), k(SWATCH_R + 3.3f), 0, 360, 36,
+               RING_COLOR);
   }
   // shapes that cannot be filled: dim the segment
-if (!fillEnabled)
-  DrawRectangleRec({P(388, 8).x, P(388, 8).y, k(140), k(52)}, Fade(PANEL_BG, 0.7f));
+  if (!fillEnabled)
+    DrawRectangleRec({P(384.0f, 6.0f).x, P(384.0f, 6.0f).y, k(142.0f), k(53.0f)},
+                     Fade(PANEL_BG, 0.72f));
 
   // width options
-   // width options
   for (int i = 0; i < 3; i++) {
     Vector2 c = WidthPos(i);
-    if (i == selWidth)
-      DrawRectangleRounded(Box(c, k(40), k(40)), 0.3f, 8, SELECTED_BG);
-    DrawRectangleRounded(Box(c, k(20), k(WIDTH_VALUES[i])), 1.0f, 4, WHITE);
+    Rectangle btnBox = Box(c, k(WIDTH_BTN_W), k(WIDTH_BTN_H));
+    float btnRound = Theme::RoundnessFor(btnBox, k(WIDTH_BTN_RADIUS));
+    if (i == selWidth) {
+      DrawRectangleRounded(btnBox, btnRound, 8, SELECTED_BG);
+    } else if (widthEnabled && hover.part == Part::Width && hover.index == i) {
+      DrawRectangleRounded(btnBox, btnRound, 8, Theme::PANEL_HOVER_BG);
+    }
+    DrawRectangleRounded(Box(c, k(19.0f), k(WIDTH_VALUES[i])), 1.0f, 4, CHIP_FG);
   }
 
   // shapes without an outline (text): dim the width segment
   if (!widthEnabled)
-    DrawRectangleRec({P(548, 8).x, P(548, 8).y, k(135), k(52)}, Fade(PANEL_BG, 0.7f));
+    DrawRectangleRec({P(543.0f, 5.0f).x, P(543.0f, 5.0f).y, k(140.0f), k(55.0f)},
+                     Fade(PANEL_BG, 0.72f));
 
-  // delete
-  DrawTrash(DeletePos());
+  // delete button (no background until hovered)
+  Vector2 delCenter = DeletePos();
+  if (hover.part == Part::Delete) {
+    Rectangle delBox = Box(delCenter, k(DELETE_BTN_SIZE), k(DELETE_BTN_SIZE));
+    DrawRectangleRounded(delBox,
+                         Theme::RoundnessFor(delBox, k(DELETE_BTN_RADIUS)), 8,
+                         DANGER_HOVER_BG);
+  }
+  DrawTrash(delCenter);
 }

@@ -186,7 +186,7 @@ int main() {
   float canvasHeight = (float)GetScreenHeight() - canvasTop;
   float MainBarY = canvasTop + (canvasHeight - 560.0f) / 2.0f;
   Bar MainBar(Vector2{MainBarX, MainBarY});
-  BottomPanel bottomPanel(0.7f);
+  BottomPanel bottomPanel(1.0f);
   for (size_t i = 0; i < 11; i++) {
     auto btn =
         std::make_unique<Button>(Vector2{0, 0}, ToolbarConfig::TOOL_BTN_SIZE,
@@ -690,6 +690,7 @@ int main() {
     EndMode2D();
 
     MainBar.UpdateState(mouse);
+    bottomPanel.UpdateHover(mouse);
     undoRedoPanel.UpdateHover(mouse);
     zoomIndicator.UpdateHover(mouse);
     if (spaceHeld || spacePanning) {
