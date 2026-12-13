@@ -32,7 +32,10 @@ const Color BODY_COLORS[4] = {{0, 0, 0, 0},
 
 constexpr float W = 757.0f, H = 65.0f, MARGIN = 25.0f; // design size (px)
 constexpr float PANEL_RADIUS = 13.0f;
-constexpr float SWATCH_R = 12.0f;
+constexpr float SWATCH_SIZE = 24.0f;
+constexpr float SWATCH_RADIUS = 5.5f;
+constexpr float SWATCH_RING_SIZE = 30.0f;
+constexpr float SWATCH_RING_RADIUS = 8.0f;
 constexpr float SWATCH_STEP = 33.0f;
 constexpr float WIDTH_BTN_W = 38.0f;
 constexpr float WIDTH_BTN_H = 34.0f;
@@ -139,15 +142,15 @@ BottomPanel::Hit BottomPanel::HitTest(Vector2 p) const {
     return r;
   r.part = Part::Panel;
   float s = EffectiveScale();
-  float sr = SWATCH_R * s;
+  float sw = SWATCH_SIZE * s;
 
   for (int i = 0; i < 6; i++)
-    if (CheckCollisionPointCircle(p, BorderPos(i), sr))
+    if (CheckCollisionPointRec(p, Box(BorderPos(i), sw, sw)))
       return {Part::Border, i};
 
   if (fillEnabled) {
     for (int i = 0; i < 4; i++)
-      if (CheckCollisionPointCircle(p, BodyPos(i), sr))
+      if (CheckCollisionPointRec(p, Box(BodyPos(i), sw, sw)))
         return {Part::Body, i};
   }
 
@@ -303,30 +306,37 @@ void BottomPanel::Draw() const {
   DrawTextEx(labelFont, "Width", P(551.0f, 7.0f), labelFontSize, 0.0f,
              LABEL_COLOR);
 
-  // border swatches
+  // border swatches (rounded boxes)
+  float sw = k(SWATCH_SIZE);
+  float swRound = Theme::RoundnessFor({0, 0, sw, sw}, k(SWATCH_RADIUS));
+  float ringSz = k(SWATCH_RING_SIZE);
+  float ringRound =
+      Theme::RoundnessFor({0, 0, ringSz, ringSz}, k(SWATCH_RING_RADIUS));
+  float ringThick = std::max(1.5f, k(1.8f));
+
   for (int i = 0; i < 6; i++) {
     Vector2 c = BorderPos(i);
-    DrawCircleV(c, k(SWATCH_R), BORDER_COLORS[i]);
+    DrawRectangleRounded(Box(c, sw, sw), swRound, 8, BORDER_COLORS[i]);
     if (i == selBorder)
-      DrawRing(c, k(SWATCH_R + 1.5f), k(SWATCH_R + 3.3f), 0, 360, 36,
-               RING_COLOR);
+      DrawRectangleRoundedLinesEx(Box(c, ringSz, ringSz), ringRound, 8,
+                                  ringThick, RING_COLOR);
   }
 
-  // body swatches (index 0 = none, dark circle with diagonal red slash)
+  // body swatches (rounded boxes; index 0 = none, dark box with diagonal red slash)
   for (int i = 0; i < 4; i++) {
     Vector2 c = BodyPos(i);
+    Rectangle box = Box(c, sw, sw);
     if (i == 0) {
-      DrawCircleV(c, k(SWATCH_R), NONE_CIRCLE_BG);
-      DrawRing(c, k(SWATCH_R - 0.8f), k(SWATCH_R), 0, 360, 36,
-               {48, 47, 56, 255});
-      DrawLineEx({c.x - k(7.5f), c.y + k(7.5f)},
-                 {c.x + k(7.5f), c.y - k(7.5f)}, k(2.0f), NONE_SLASH_COLOR);
+      DrawRectangleRounded(box, swRound, 8, NONE_CIRCLE_BG);
+      DrawRectangleRoundedLinesEx(box, swRound, 8, 1.0f, {48, 47, 56, 255});
+      DrawLineEx({c.x - k(6.5f), c.y + k(6.5f)},
+                 {c.x + k(6.5f), c.y - k(6.5f)}, k(2.0f), NONE_SLASH_COLOR);
     } else {
-      DrawCircleV(c, k(SWATCH_R), BODY_COLORS[i]);
+      DrawRectangleRounded(box, swRound, 8, BODY_COLORS[i]);
     }
     if (i == selBody)
-      DrawRing(c, k(SWATCH_R + 1.5f), k(SWATCH_R + 3.3f), 0, 360, 36,
-               RING_COLOR);
+      DrawRectangleRoundedLinesEx(Box(c, ringSz, ringSz), ringRound, 8,
+                                  ringThick, RING_COLOR);
   }
   // shapes that cannot be filled: dim the segment
   if (!fillEnabled)
