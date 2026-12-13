@@ -33,14 +33,14 @@ void RecatngleShape::Draw() const {
   float minDim = std::min(bound.width, bound.height);
   float radius = std::min(12.0f, minDim * 0.25f);
   float roundness = (minDim > 0.0f) ? (radius / (minDim * 0.5f)) : 0.0f;
-  Color bodyFill = {color.r, color.g, color.b, 18};
+  // Color bodyFill = {color.r, color.g, color.b, 18};
 
   rlPushMatrix();
   rlTranslatef(center.x, center.y, 0.0f);
   rlRotatef(angle, 0.0f, 0.0f, 1.0f);
   Rectangle localRect = {-bound.width * 0.5f, -bound.height * 0.5f, bound.width,
                          bound.height};
-  DrawRectangleRounded(localRect, roundness, 12, bodyFill);
+  DrawRectangleRounded(localRect, roundness, 12, fill);
   DrawRectangleRoundedLinesEx(localRect, roundness, 12, thickness, color);
   rlPopMatrix();
 }

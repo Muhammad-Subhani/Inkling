@@ -23,9 +23,9 @@ void Diamond::Draw() const {
   Vector2 left = Rotate({bound.x, cy}, {cx, cy}, angle);
   Vector2 down = Rotate({cx, bound.height + bound.y}, {cx, cy}, angle);
 
-  Color bodyFill = {color.r, color.g, color.b, 18};
-  DrawTriangle(top, left, down, bodyFill);
-  DrawTriangle(top, down, right, bodyFill);
+  // Color bodyFill = {color.r, color.g, color.b, 18};
+  DrawTriangle(top, left, down, fill);
+  DrawTriangle(top, down, right, fill);
 
   DrawLineEx(top, right, thickness, color);
   DrawLineEx(right, down, thickness, color);

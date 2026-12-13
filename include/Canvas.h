@@ -18,6 +18,7 @@ class Canvas {
 public:
   bool EraseAt(Vector2 p,
                float range); // Eraser tool (range = hit tolerance, world units)
+  bool DeleteSelected();     // delete every selected shape (bottom panel trash)
   std::unique_ptr<TextShape> TakeText(Vector2 p);
   void Add(std::unique_ptr<Shape> s);
   void Draw() const;
@@ -67,6 +68,7 @@ public:
     selected.clear();
     shapes = std::move(s);
   }
+
   // text editing: the text being edited lives here, outside `shapes`,
   // until it is committed
   bool IsEditingText() const { return activeText != nullptr; }

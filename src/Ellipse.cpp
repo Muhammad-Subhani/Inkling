@@ -49,10 +49,10 @@ void Ellipse::Draw() const {
                             centerY + radiiY * std::sin(deg * DEG2RAD)},
                            {centerX, centerY}, angle);
   }
-  Color bodyFill = {color.r, color.g, color.b, 18};
+  // Color bodyFill = {color.r, color.g, color.b, 18};
   // this is builtin fucntion draws like this (0, 1, 2 ) (0 , 3, 4 ).. truangles
   // using three points
-  DrawTriangleFan(fanPts, SEGS + 2, bodyFill);
+  DrawTriangleFan(fanPts, SEGS + 2, fill);
 
   float capR = thickness * 0.5f;
   for (int i = 1; i <= SEGS; i++) {

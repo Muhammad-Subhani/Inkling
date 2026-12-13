@@ -1,11 +1,17 @@
+#include "../include/Arrow.h"
 #include "../include/Bar.h"
+#include "../include/BottomPanel.h"
 #include "../include/Button.h"
 #include "../include/Canvas.h"
+#include "../include/Diamond.h"
+#include "../include/Ellipse.h"
 #include "../include/Eraser.h"
 #include "../include/Fonts.h"
 #include "../include/Icons.h"
+#include "../include/Line.h"
 #include "../include/Logo.h"
 #include "../include/MiniMap.h"
+#include "../include/RectangleShape.h"
 #include "../include/ShapeFactory.h"
 #include "../include/Stroke.h"
 #include "../include/TextShape.h"
@@ -25,6 +31,39 @@
 #include <raylib.h>
 #include <string>
 #include <vector>
+// which Tool enum value matches this shape (used for the bottom panel
+// icon/name)
+static int ToolOfShape(Shape *s) {
+  if (dynamic_cast<RecatngleShape *>(s))
+    return TOOL_RECT;
+  if (dynamic_cast<Diamond *>(s))
+    return TOOL_DIAMOND;
+  if (dynamic_cast<Ellipse *>(s))
+    return TOOL_ELLIPSE;
+  if (dynamic_cast<Arrow *>(s))
+    return TOOL_ARROW;
+  if (dynamic_cast<Line *>(s))
+    return TOOL_LINE;
+  if (dynamic_cast<Stroke *>(s))
+    return TOOL_PENCIL;
+  if (dynamic_cast<TextShape *>(s))
+    return TOOL_TEXT;
+  return TOOL_SELECT;
+}
+// the panel is only visible while exactly one shape is selected
+static void SyncBottomPanel(BottomPanel &panel, const Canvas &canvas) {
+  bool one = canvas.GetSizeOfselected() == 1;
+  panel.SetVisible(one);
+  if (one) {
+    Shape *s = canvas.GetLatestSelected();
+    panel.SetTool(ToolOfShape(s));
+    panel.SetBorderColor(s->GetColor()); // the shape is the source of truth
+    panel.SetFillEnabled(s->CanFill());
+    panel.SetBodyColor(s->GetFill());
+    panel.SetWidthEnabled(s->HasStroke());
+    panel.SetWidthValue(s->GetThickness());
+  }
+}
 Rectangle GetUnionRectangle(Rectangle a, Rectangle b) {
   return {std::min(a.x, b.x), std::min(a.y, b.y),
           std::max(a.x + a.width, b.x + b.width) - std::min(a.x, b.x),
@@ -32,7 +71,8 @@ Rectangle GetUnionRectangle(Rectangle a, Rectangle b) {
 }
 bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
                    const Logo &logo, const ZoomIndicator &zoomIndicator,
-                   const UndoRedoPanel &undoRedoPanel) {
+                   const UndoRedoPanel &undoRedoPanel,
+                   const BottomPanel &panel) {
   Rectangle barRect = {bar.GetOrigin().x, bar.GetOrigin().y,
                        bar.GetDimension().x, bar.GetDimension().y};
   if (point.x >= barRect.x && point.x <= barRect.x + barRect.width &&
@@ -40,7 +80,9 @@ bool IsPointOverUI(Vector2 point, const Bar &bar, const MiniMap &miniMap,
     return true;
   return CheckCollisionPointRec(point, barRect) ||
          miniMap.IsPointINMinimap(point) || logo.Contains(point) ||
-         zoomIndicator.Contains(point) || undoRedoPanel.Contains(point);
+         zoomIndicator.Contains(point) || panel.Contains(point) ||
+         undoRedoPanel.Contains(point);
+  ;
 }
 // state, stored once: Mode mode; unsigned edges; Rectangle startBounds; Vector2
 // grabOffset;
@@ -122,6 +164,9 @@ int main() {
       "Hand - H",    "Select - V",     "Rectangle - R", "Diamond - D",
       "Ellipse - O", "Arrow - A",      "Line - L",      "Draw - P",
       "Text - T",    "Magic wand - K", "Eraser - E"};
+  static const char *toolNames[] = {
+      "Hand", "Select", "Rectangle", "Diamond", "Ellipse", "Arrow",
+      "Line", "Pencil", "Text",      "Twinkle", "Eraser"};
 
   Canvas canvas;
   Eraser eraser;
@@ -141,6 +186,7 @@ int main() {
   float canvasHeight = (float)GetScreenHeight() - canvasTop;
   float MainBarY = canvasTop + (canvasHeight - 560.0f) / 2.0f;
   Bar MainBar(Vector2{MainBarX, MainBarY});
+  BottomPanel bottomPanel(0.7f);
   for (size_t i = 0; i < 11; i++) {
     auto btn =
         std::make_unique<Button>(Vector2{0, 0}, ToolbarConfig::TOOL_BTN_SIZE,
@@ -256,7 +302,31 @@ int main() {
         logo.RecalculateBounds();
     }
 
-    if (!logo.IsEditing() && !dragging &&
+    SyncBottomPanel(bottomPanel,
+                    canvas); // hidden unless 1 shape selected
+                             // bottom panel click (runs once per press)
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+        bottomPanel.Contains(mouse)) {
+      canvas.CommitText();
+      auto hit = bottomPanel.HandleClick(mouse);
+
+      if (hit.part == BottomPanel::Part::Border &&
+          canvas.GetSizeOfselected() == 1)
+        canvas.GetLatestSelected()->SetColor(bottomPanel.GetBorderColor());
+      if (hit.part == BottomPanel::Part::Body &&
+          canvas.GetSizeOfselected() == 1 &&
+          canvas.GetLatestSelected()->CanFill())
+        canvas.GetLatestSelected()->SetFill(bottomPanel.GetBodyColor());
+      if (hit.part == BottomPanel::Part::Width &&
+          canvas.GetSizeOfselected() == 1 &&
+          canvas.GetLatestSelected()->HasStroke())
+        canvas.GetLatestSelected()->SetThickness(bottomPanel.GetWidthValue());
+
+      if (hit.part == BottomPanel::Part::Delete)
+        canvas.DeleteSelected();
+    }
+
+    if (!dragging &&
         !canvas.IsEditingText()) { // don't switch tools mid-drag plus ensure
                                    // typing isn't interrupted by pressing
                                    // below mentioned keys
@@ -351,7 +421,7 @@ int main() {
       // if there is a click on the bar its the status change
       // when not then it means the things getting drawn
       if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
-                        undoRedoPanel)) {
+                        undoRedoPanel, bottomPanel)) {
         canvas.CommitText(); // finish any text being edited when clicking on UI
 
         if (CheckCollisionPointRec(mouse, barRect)) {
@@ -374,6 +444,7 @@ int main() {
       } else if (spaceHeld) {
         spacePanning = true;
         Pivot_Canvas = mouse;
+
       } else {
 
         if (MainBar.GetPressed() == TOOL_SELECT &&
@@ -587,7 +658,8 @@ int main() {
       dragging = false;
     }
     camera.target = Camera_Target;
-
+    // selection may have changed this frame, refresh before drawing
+    SyncBottomPanel(bottomPanel, canvas);
     BeginDrawing();
     ClearBackground(windowColor);
     BeginMode2D(camera);
@@ -605,7 +677,7 @@ int main() {
 
     if (MainBar.GetPressed() == TOOL_ERASER &&
         !IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
-                       undoRedoPanel))
+                       undoRedoPanel, bottomPanel))
       eraser.DrawCursor(WorldMouse, Zoom);
     if (dragging && !DragForMOve && !Resizing && !Rotation &&
         !ArrowAhndlesClicked && !logo.IsEditing()) {
@@ -627,6 +699,7 @@ int main() {
       SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
     MainBar.Draw();
+    bottomPanel.Draw();
     logo.Draw();
     DrawTopHint(logo.GetBounds().x + logo.GetBounds().width,
                 (float)GetScreenWidth() - MiniMap_width -
