@@ -322,8 +322,11 @@ int main() {
           canvas.GetLatestSelected()->HasStroke())
         canvas.GetLatestSelected()->SetThickness(bottomPanel.GetWidthValue());
 
-      if (hit.part == BottomPanel::Part::Delete)
+      if (hit.part == BottomPanel::Part::Delete) {
         canvas.DeleteSelected();
+        DragForMOve = false;
+        Clicked = nullptr;
+      }
     }
 
     if (!dragging &&
@@ -423,14 +426,15 @@ int main() {
       if (IsPointOverUI(mouse, MainBar, MiniMap, logo, zoomIndicator,
                         undoRedoPanel, bottomPanel)) {
         canvas.CommitText(); // finish any text being edited when clicking on UI
+        DragForMOve = false;
+        Clicked = nullptr;
+        Resizing = false;
+        Rotation = false;
+        ArrowAhndlesClicked = false;
 
         if (CheckCollisionPointRec(mouse, barRect)) {
           MainBar.SelectAbutton(mouse); // click changes pressed
           canvas.ClearSelected();
-          DragForMOve = false;
-          Clicked = nullptr;
-          Resizing = false;
-          ArrowAhndlesClicked = false;
         } else if (zoomIndicator.Contains(mouse)) {
           if (zoomIndicator.HandleClick(mouse, Zoom, MIN_ZOOM, MAX_ZOOM)) {
             camera.zoom = Zoom;
@@ -622,6 +626,10 @@ int main() {
       Pivot_Canvas = mouse;
     }
     // mouse released
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && DragForMOve) {
+      DragForMOve = false;
+      Clicked = nullptr;
+    }
     if (MainBar.GetPressed() == TOOL_SELECT &&
         canvas.GetSizeOfselected() >= 1 &&
         IsMouseButtonReleased(MOUSE_LEFT_BUTTON) && Resizing) {
