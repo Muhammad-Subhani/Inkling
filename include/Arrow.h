@@ -7,6 +7,7 @@ class Arrow : public BoundedShape {
 public:
   Arrow(Vector2 A, Vector2 B);
   void Draw() const override;
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
   bool Contains(Vector2 p, float range) const override;
   bool ClickedInBody(Vector2 p) const override;
   void MoveElement(Vector2 p) override;
@@ -24,6 +25,14 @@ public:
   void ChangeThreePoints(Vector2 P);
   void DrawHandlesofArrow() const;
   bool HandlesAt(Vector2 P, float range) const;
+  Vector2 GetStartingPoint() const { return Start; }
+  void ChangeStartingPoint(Vector2 p) { Start = p; }
+  Vector2 GetMidPoints() const { return Mid; }
+  void ChangeMid(Vector2 p) { Mid = p; }
+  Vector2 GetEndPoints() const { return End; }
+  void ChangeEndPoints(Vector2 p) { End = p; }
+  float GetLength() const { return Length; }
+  void ChangeLength(float p) { Length = p; }
 
 private:
   Vector2 Start;
@@ -31,8 +40,8 @@ private:
   Vector2 Mid;
   float Length = 22.0;
 
-  Color SEL = {150, 145, 255, 255};
-  Color Border = {18, 18, 18, 255};
+  Color SEL = {154, 148, 242, 255};
+  Color Border = {18, 18, 20, 255};
   static Vector2 RotateVec(Vector2 v, float angleDeg) {
     float r = angleDeg * DEG2RAD;
     return {v.x * std::cos(r) - v.y * std::sin(r),

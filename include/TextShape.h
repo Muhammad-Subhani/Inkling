@@ -10,6 +10,8 @@ public:
 
   // ---- Shape interface (matches main's Shape.h) ----
   void Draw() const override;
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
+  bool HasStroke() const override { return false; }
   Rectangle GetBounds() const override;
   Rectangle GetVisualBounds() const override; // rotation-aware box
   bool Contains(Vector2 p, float range) const override;
@@ -25,6 +27,14 @@ public:
       Vector2 p); // caret goes to the char boundary closest to the click
   bool Empty() const { return text_.empty(); }
   void SetEditing(bool e) { editing_ = e; }
+  const std::string &GetText() const { return text_; }
+  Vector2 GetPos() const { return pos_; }
+  float GetFontSize() const { return size_; }
+  void SetText(const std::string &t) {
+    text_ = t;
+    cursor_ = t.size();
+    editing_ = false;
+  }
 
 private:
   static bool Pressed(int key);

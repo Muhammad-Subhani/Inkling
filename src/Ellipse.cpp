@@ -2,28 +2,66 @@
 #include <cmath>
 #include <cstdlib>
 #include <raylib.h>
-#include <vector>
+
+void Ellipse::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  if (bound.width <= 0.0f || bound.height <= 0.0f)
+    return;
+  float rx = bound.width * 0.5f;
+  float ry = bound.height * 0.5f;
+  Vector2 c = {bound.x + rx, bound.y + ry};
+  constexpr int SEGS = 32;
+  Vector2 pts[SEGS + 2];
+  pts[0] = c;
+  for (int i = 0; i <= SEGS; ++i) {
+    float rad = -2.0f * PI * (float)i / (float)SEGS;
+    pts[i + 1] =
+        Rotate({c.x + rx * std::cos(rad), c.y + ry * std::sin(rad)}, c, angle);
+  }
+  // in minimap you dont much need the accuracy so you just
+  // draw the petals through builtin fucntion
+  DrawTriangleFan(pts, SEGS + 2, fillColor);
+}
 void Ellipse::Draw() const {
-  // DrawEllipseLines((int)(bound.x + bound.width / 2),
-  //                  (int)(bound.y + bound.height / 2), bound.width / 2,
-  //                  bound.height / 2, color);
-  float radiiX = bound.width / 2.0;
-  float radiiY = bound.height / 2.0;
+  // find the center so you can make a pivot
+  float radiiX = bound.width / 2.0f;
+  float radiiY = bound.height / 2.0f;
   float centerX = bound.x + radiiX;
   float centerY = bound.y + radiiY;
-  float step = 360.0 / 64.0;
-  std::vector<Vector2> points;
-  for (int i = 0; i < 64; i++) {
-    Vector2 point =
-        Rotate({(float)centerX + radiiX * std::cos(i * step * DEG2RAD),
-                (float)centerY + radiiY * std::sin(i * step * DEG2RAD)},
-               {centerX, centerY}, angle);
-    points.push_back(point);
+  // here SEGS means the petals .. like leaf petals
+  // like pizza is in the circle but cutted intop triangular parts leafs
+  constexpr int SEGS = 64;
+  // set is the angle between two rims
+  float step = 360.0f / (float)SEGS;
+  // you make a array 0th index is center + SEGS +1 points that will acts as the
+  // rim points the last point SEG+1 will overlap on the 1th point to close the
+  // shape
+  Vector2 fanPts[SEGS + 2];
+  // making hub center
+  fanPts[0] = {centerX, centerY};
+  for (int i = 0; i <= SEGS; i++) {
+    // starting from the 1th index of the made array to plot other points using
+    // x => center.x + radiiX * cos(deg)
+    // y => center.y + radiiY * sin(deg)
+    // the deg is negative to rotate petals anti clockwise so that mirror circle
+    // is not made
+    float deg = -(float)i * step; // CCW in Y-down screen space
+    fanPts[i + 1] = Rotate({centerX + radiiX * std::cos(deg * DEG2RAD),
+                            centerY + radiiY * std::sin(deg * DEG2RAD)},
+                           {centerX, centerY}, angle);
   }
-  for (int i = 1; i < points.size(); i++) {
-    DrawLineEx(points[i - 1], points[i], thickness, color);
+  // Color bodyFill = {color.r, color.g, color.b, 18};
+  // this is builtin fucntion draws like this (0, 1, 2 ) (0 , 3, 4 ).. truangles
+  // using three points
+  DrawTriangleFan(fanPts, SEGS + 2, fill);
+
+  float capR = thickness * 0.5f;
+  for (int i = 1; i <= SEGS; i++) {
+    // the old way to draw boundaries .. join the poinst of array with the lines
+    // and at the juntion to make a circle of half of thickness  so that border
+    // looks smooth
+    DrawLineEx(fanPts[i], fanPts[i + 1], thickness, color);
+    DrawCircleV(fanPts[i], capR, color);
   }
-  DrawLineEx(points[0], points[points.size() - 1], thickness, color);
 }
 bool Ellipse::Contains(Vector2 P, float range) const {
   Vector2 p = P;

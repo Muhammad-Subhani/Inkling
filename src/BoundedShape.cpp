@@ -1,4 +1,5 @@
 #include "../include/BoundedShape.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -6,6 +7,19 @@
 #include <vector>
 BoundedShape::BoundedShape(Vector2 a, Vector2 b) {
   BoundedShape::SetCorners(a, b);
+}
+
+void BoundedShape::DrawMiniMap(float /*miniZoom*/, Color fillColor) const {
+  Rectangle r = GetBounds();
+  if (r.width <= 0.0f || r.height <= 0.0f)
+    return;
+  Vector2 c = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+  rlPushMatrix();
+  rlTranslatef(c.x, c.y, 0.0f);
+  rlRotatef(angle, 0.0f, 0.0f, 1.0f);
+  DrawRectangleRec({-r.width * 0.5f, -r.height * 0.5f, r.width, r.height},
+                   fillColor);
+  rlPopMatrix();
 }
 
 void BoundedShape::SetCorners(Vector2 a, Vector2 b) {

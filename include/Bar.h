@@ -1,6 +1,7 @@
 #pragma once
 #include "./BoundedShape.h"
 #include "./Button.h"
+#include "./Theme.h"
 #include <memory>
 #include <raylib.h>
 #include <vector>
@@ -11,37 +12,40 @@ namespace ToolbarConfig {
 // Tweak these variables to adjust sizing, spacing, positioning, and opacity:
 // =========================================================================
 
-// --tool-btn-size: Button width and height (44px)
-constexpr float TOOL_BTN_SIZE = 44.0f;
+// --tool-btn-size: Button width and height (42px)
+constexpr float TOOL_BTN_SIZE = 42.0f;
 constexpr float BUTTON_SIZE = TOOL_BTN_SIZE; // alias
 
 // --tool-btn-radius: Button corner border-radius (10px)
 constexpr float TOOL_BTN_RADIUS = 10.0f;
 constexpr float BUTTON_RADIUS = TOOL_BTN_RADIUS; // alias
 
-// --tool-gap: Gap between buttons (6px, ~50px per slot: 44px + 6px = 50px)
-constexpr float TOOL_GAP = 9.0f;
+// --tool-gap: Gap between buttons (6px)
+constexpr float TOOL_GAP = 6.0f;
 constexpr float BUTTON_GAP = TOOL_GAP; // alias
+
+// Extra gap after Select (index 1) for the horizontal divider
+constexpr float TOOL_DIVIDER_EXTRA = 10.0f;
 
 // --toolbar-padding: Toolbar container padding (8px)
 constexpr float TOOLBAR_PADDING = 8.0f;
 
 // --toolbar-radius: Toolbar container border-radius (14px)
-constexpr float TOOLBAR_RADIUS = 14.0f;
+constexpr float TOOLBAR_RADIUS = Theme::PANEL_RADIUS;
 
-// --toolbar-left: Toolbar left offset from window edge (16px)
-constexpr float TOOLBAR_LEFT = 16.0f;
+// --toolbar-left: Toolbar left offset from window edge (22px)
+constexpr float TOOLBAR_LEFT = Theme::EDGE_MARGIN;
 
-// --tool-icon-size: Icon size inside button (22px)
-constexpr float TOOL_ICON_SIZE = 22.0f;
+// --tool-icon-size: Icon size inside button (20px)
+constexpr float TOOL_ICON_SIZE = 20.0f;
 constexpr float ICON_SIZE = TOOL_ICON_SIZE; // alias
 
 // --tool-icon-offset-y: translateY(-2px) to guarantee no collision with
 // shortcut label
 constexpr float TOOL_ICON_OFFSET_Y = -2.0f;
 
-// --tool-label-size: Shortcut label font size (11px)
-constexpr float TOOL_LABEL_SIZE = 11.0f;
+// --tool-label-size: Shortcut label font size (10.5px)
+constexpr float TOOL_LABEL_SIZE = 10.5f;
 constexpr float FONT_SIZE = TOOL_LABEL_SIZE; // alias
 
 // --tool-label-bottom: Label absolute bottom offset (3px)
@@ -66,16 +70,16 @@ constexpr float STATUS_BAR_HEIGHT = TOP_BAR_HEIGHT; // alias
 constexpr float TRANSITION_TIME = 0.120f;
 
 // Shared panel styling for screen-space UI panels
-constexpr Color PANEL_BG = {35, 35, 41, 255};
-constexpr Color PANEL_TEXT = {240, 240, 245, 255};
+constexpr Color PANEL_BG = Theme::PANEL_BG;
+constexpr Color PANEL_TEXT = Theme::PANEL_TEXT;
 constexpr float PANEL_ROUNDNESS = 0.2f;
-constexpr int PANEL_ROUND_SEGMENTS = 8;
+constexpr int PANEL_ROUND_SEGMENTS = Theme::PANEL_SEGMENTS;
 } // namespace ToolbarConfig
 
 class Bar : public BoundedShape {
-  Color barcolor = {35, 35, 41, 255};
-  Color borderColor = {55, 55, 65, 255};
-  Color shadowColor = {0, 0, 0, 45};
+  Color barcolor = Theme::PANEL_BG;
+  Color borderColor = Theme::PANEL_BORDER;
+  Color shadowColor = Theme::PANEL_SHADOW;
   std::vector<std::unique_ptr<Button>> allButtons;
   float roundness = 0.4667f;
   float segment = 12;

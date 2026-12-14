@@ -1,14 +1,33 @@
 #include "../include/Canvas.h"
+#include "../include/Theme.h"
 #include "rlgl.h"
 // #include "../../raylib/src/rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <ostream>
 #include <raylib.h>
 #include <utility>
 #include <vector>
 
+// delete everything that is currently selected
+bool Canvas::DeleteSelected() {
+  if (selected.empty())
+    return false;
+  // don't leave a dangling pointer to an arrow that is about to be freed
+  if (SelectedArrow && IsSelected(SelectedArrow))
+    SelectedArrow = nullptr;
+  // erase-remove: keep every shape that is NOT selected, then chop the tail.
+  // the unique_ptrs of the removed shapes free the shapes
+  shapes.erase(std::remove_if(shapes.begin(), shapes.end(),
+                              [this](const std::unique_ptr<Shape> &s) {
+                                return IsSelected(s.get());
+                              }),
+               shapes.end());
+  selected.clear(); // now empty -> the bottom panel hides itself
+  return true;
+}
 // Eraser tool: removes every shape hit at p (range = hit tolerance in world units)
 bool Canvas::EraseAt(Vector2 p, float range) {
   bool any = false;
@@ -90,6 +109,9 @@ void Canvas::Draw() const {
 Shape *Canvas::PickAt(Vector2 p, float range) const {
   for (auto &x : shapes) {
     if (x->Contains(p, range))
+      return x.get();
+    // a filled shape can also be picked by clicking inside it
+    if (x->GetFill().a > 0 && x->ClickedInBody(p))
       return x.get();
   }
   return nullptr;
@@ -251,9 +273,11 @@ void Canvas::DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,
   //                        windowColor); // fill hides the frame line under it
   //   DrawRectangleRoundedLines(h, 0.3, 4, SEL);
   // }
-  const Color SEL = {150, 145, 255, 255};
-  const Color windowColor = {18, 18, 18, 255};
-  const float size = 6.0f / zoom;
+  const Color SEL = Theme::SELECTION_STROKE;
+  const Color windowColor = Theme::CANVAS_BG;
+  const float size = 7.5f / zoom;
+  const float strokeW = 1.5f / zoom;
+  const float handleStrokeW = 1.25f / zoom;
   const float hw = r.width / 2, hh = r.height / 2;
   const Vector2 c = {r.x + hw, r.y + hh};
   // this is the rgl component thing  its similar to the camera used it for
@@ -266,17 +290,21 @@ void Canvas::DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,
   // afterwards the screen frame center is 0,0
   // so you draw thinsg using the hh which is half height and hw half width
   // everything below is in LOCAL coordinates, (0,0) = frame center
-  DrawRectangleLinesEx({-hw, -hh, r.width, r.height}, 1.5f / zoom, SEL);
+  DrawRectangleLinesEx({-hw, -hh, r.width, r.height}, strokeW, SEL);
 
   Vector2 corners[4] = {{-hw, -hh}, {hw, -hh}, {-hw, hh}, {hw, hh}};
   for (Vector2 p : corners) {
     Rectangle h = {p.x - size / 2, p.y - size / 2, size, size};
-    DrawRectangleRounded(h, 0.3f, 4, windowColor);
-    DrawRectangleRoundedLines(h, 0.3f, 4, SEL);
+    DrawRectangleRounded(h, 0.25f, 4, windowColor);
+    DrawRectangleRoundedLinesEx(h, 0.25f, 4, handleStrokeW, SEL);
   }
-  Vector2 rot = {0, -hh - 24.0f / zoom}; // rotation handle, above top edge
-  DrawCircleV(rot, 5.0f / zoom, windowColor);
-  DrawCircleLinesV(rot, 5.0f / zoom, SEL);
+  const float rotRadius = 5.0f / zoom;
+  const float rotOffset = 24.0f / zoom;
+  Vector2 rot = {0, -hh - rotOffset}; // rotation handle, above top edge
+  DrawLineEx({0, -hh}, {0, -hh - rotOffset + rotRadius}, handleStrokeW, SEL);
+  DrawCircleV(rot, rotRadius, windowColor);
+  DrawRing(rot, rotRadius - handleStrokeW * 0.5f,
+           rotRadius + handleStrokeW * 0.5f, 0.0f, 360.0f, 24, SEL);
   // save the frame in the original world
   rlPopMatrix();
 }
@@ -285,7 +313,7 @@ void Canvas::DrawRectangleWiththeBounds(Rectangle Bounds, float zoom,
 void Canvas::DrawBoundaries(float zoom) const {
   if (selected.size() == 0)
     return;
-  const Color SEL = {150, 145, 255, 255}; // Excalidraw-ish violet
+  const Color SEL = Theme::SELECTION_STROKE;
   const float PAD = 6.0f / zoom;
   float thickness = 1.5f / zoom;
   Arrow *res = nullptr;
@@ -381,10 +409,34 @@ Rectangle Canvas::GetWorldBound() const {
   return temp;
 }
 
-void Canvas::DrawMiniMap() const {
-  for (auto &s : shapes) {
-    DrawRectangleRec(s->GetVisualBounds(), WHITE);
+void Canvas::DrawMiniMap(float miniZoom) const {
+  for (const auto &s : shapes) {
+    s->DrawMiniMap(miniZoom, Theme::MINIMAP_SHAPE_FILL);
   }
+}
+
+uint64_t Canvas::GetMiniMapDigest() const {
+  uint64_t h = 14695981039346656037ULL;
+  auto mix = [&](uint64_t v) {
+    h ^= v;
+    h *= 1099511628211ULL;
+  };
+  auto mixFloat = [&](float f) {
+    uint32_t bits = 0;
+    std::memcpy(&bits, &f, sizeof(bits));
+    mix(bits);
+  };
+  mix((uint64_t)shapes.size());
+  for (const auto &s : shapes) {
+    mix((uint64_t)s->GetId());
+    Rectangle vb = s->GetVisualBounds();
+    mixFloat(vb.x);
+    mixFloat(vb.y);
+    mixFloat(vb.width);
+    mixFloat(vb.height);
+    mixFloat(s->angle);
+  }
+  return h;
 }
 
 Rectangle Canvas::GetSelectionBounds() const {

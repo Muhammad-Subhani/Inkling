@@ -9,7 +9,22 @@ Vector2 Line::Center() const {
 
 void Line::Draw() const {
   Vector2 c = Center();
-  DrawLineEx(Rotate(a_, c, angle), Rotate(b_, c, angle), thickness, color);
+  Vector2 pa = Rotate(a_, c, angle);
+  Vector2 pb = Rotate(b_, c, angle);
+  DrawLineEx(pa, pb, thickness, color);
+  float capR = thickness * 0.5f;
+  DrawCircleV(pa, capR, color);
+  DrawCircleV(pb, capR, color);
+}
+
+void Line::DrawMiniMap(float miniZoom, Color fillColor) const {
+  Vector2 c = Center();
+  Vector2 pa = Rotate(a_, c, angle);
+  Vector2 pb = Rotate(b_, c, angle);
+  float t = std::max(thickness, 3.0f / std::max(miniZoom, 1e-4f));
+  DrawLineEx(pa, pb, t, fillColor);
+  DrawCircleV(pa, t * 0.5f, fillColor);
+  DrawCircleV(pb, t * 0.5f, fillColor);
 }
 
 bool Line::Contains(Vector2 p, float range) const {

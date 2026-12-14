@@ -10,6 +10,30 @@ Arrow::Arrow(Vector2 A, Vector2 B) : BoundedShape(A, B) {
   End = B;
   Mid = {(A.x + B.x) / 2, (A.y + B.y) / 2};
 }
+
+void Arrow::DrawMiniMap(float miniZoom, Color fillColor) const {
+  Rectangle temp = GetBounds();
+  Vector2 center = {temp.x + temp.width * 0.5f, temp.y + temp.height * 0.5f};
+  Vector2 nstart = (angle != 0.0f) ? Rotate(Start, center, angle) : Start;
+  Vector2 nmid = (angle != 0.0f) ? Rotate(Mid, center, angle) : Mid;
+  Vector2 nend = (angle != 0.0f) ? Rotate(End, center, angle) : End;
+  Vector2 C = {2.0f * nmid.x - (nstart.x + nend.x) * 0.5f,
+               2.0f * nmid.y - (nstart.y + nend.y) * 0.5f};
+
+  float t = std::max(thickness, 3.0f / std::max(miniZoom, 1e-4f));
+  constexpr int SEGS = 12;
+  Vector2 prev = nstart;
+  for (int i = 1; i <= SEGS; ++i) {
+    float u = (float)i / (float)SEGS;
+    float inv = 1.0f - u;
+    Vector2 pt = {inv * inv * nstart.x + 2.0f * inv * u * C.x + u * u * nend.x,
+                  inv * inv * nstart.y + 2.0f * inv * u * C.y + u * u * nend.y};
+    DrawLineEx(prev, pt, t, fillColor);
+    DrawCircleV(pt, t * 0.5f, fillColor);
+    prev = pt;
+  }
+  DrawCircleV(nstart, t * 0.5f, fillColor);
+}
 void Arrow::Draw() const {
   Rectangle temp = GetBounds();
   Vector2 center = {temp.x + temp.width / 2, temp.y + temp.height / 2};
@@ -25,8 +49,12 @@ void Arrow::Draw() const {
   C.x = 2 * nmid.x - (nstart.x + nend.x) / 2;
   C.y = 2 * nmid.y - (nstart.y + nend.y) / 2;
 
-  float Distance = std::abs(
-      std::sqrt(std::pow(nend.x - C.x, 2) + std::pow(nend.y - C.y, 2)));
+  float Distance =
+      std::sqrt(std::pow(nend.x - C.x, 2) + std::pow(nend.y - C.y, 2));
+  if (Distance < 1e-4f) {
+    DrawCircleV(nstart, thickness * 0.5f, color);
+    return;
+  }
   Vector2 direction = {(nend.x - C.x) / Distance, (nend.y - C.y) / Distance};
   Vector2 arrowHead = {-Length * direction.x, -Length * direction.y};
   float Angle = 25 * DEG2RAD;
@@ -46,7 +74,6 @@ void Arrow::Draw() const {
   // curve point
   Vector2 res1 = RotateVec({arrowHead.x * 0.7f, arrowHead.y * 0.7f}, 15);
   Vector2 res2 = RotateVec({arrowHead.x * 0.7f, arrowHead.y * 0.7f}, -15);
-  ;
   Vector2 center1 = {nend.x + res1.x, nend.y + res1.y};
   Vector2 center2 = {nend.x + res2.x, nend.y + res2.y};
   Vector2 ogline[3] = {nstart, C, nend};
@@ -55,6 +82,12 @@ void Arrow::Draw() const {
   DrawSplineBezierQuadratic(points1, 3, thickness, color);
   Vector2 points2[3] = {nend, center2, arrowHeadtwo};
   DrawSplineBezierQuadratic(points2, 3, thickness, color);
+
+  float capR = thickness * 0.5f;
+  DrawCircleV(nstart, capR, color);
+  DrawCircleV(nend, capR, color);
+  DrawCircleV(arrowHeadone, capR, color);
+  DrawCircleV(arrowHeadtwo, capR, color);
 }
 bool Arrow::HandlesAt(Vector2 P, float range) const {
   Rectangle temp = GetBounds();

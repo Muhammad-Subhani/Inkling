@@ -5,6 +5,7 @@
 class BoundedShape : public Shape {
 public:
   BoundedShape(Vector2 a, Vector2 b);
+  void DrawMiniMap(float miniZoom, Color fillColor) const override;
   void SetCorners(Vector2 a, Vector2 b);
   Rectangle GetBounds() const override;
   bool ClickedInBody(Vector2 p) const override;

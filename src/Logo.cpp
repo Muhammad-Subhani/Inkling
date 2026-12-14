@@ -1,112 +1,118 @@
 #include "../include/Logo.h"
-#include "../include/Bar.h"
-#include <algorithm>
+#include "../include/Fonts.h"
+#include "../include/Theme.h"
+#include <iostream>
 #include <raylib.h>
 
 namespace {
-constexpr const char *LOGO_IMAGE_PATH = "assets/logo/inkling.png";
-constexpr const char *LOGO_FONT_DIR = "assets/fonts";
-constexpr const char *LOGO_TEXT = "Inkling";
-
-constexpr float LOGO_IMAGE_HEIGHT = 26.0f;
-constexpr float LOGO_FONT_SIZE = 28.0f;
-constexpr float LOGO_TEXT_SPACING = 1.0f;
-constexpr float LOGO_PADDING_X = 14.0f;
-constexpr float LOGO_PADDING_Y = 8.0f;
-constexpr float LOGO_GAP = 8.0f;
-constexpr float LOGO_ROUNDNESS = 1.0f;
-constexpr int LOGO_ROUND_SEGMENTS = 16;
-
-constexpr int ASCII_START = 32;
-constexpr int ASCII_END = 126;
-constexpr int ASCII_COUNT = ASCII_END - ASCII_START + 1;
+constexpr const char *LOGO_TITLE = "Inkling";
+constexpr float LOGO_HEIGHT = 48.0f;
+constexpr float LOGO_ICON_SIZE = 18.0f;
+constexpr float LOGO_FONT_SIZE = 20.5f;
+constexpr float BOARD_FONT_SIZE = 15.5f;
+constexpr float PADDING_X = 16.0f;
+constexpr float ICON_TO_TITLE_GAP = 10.0f;
+constexpr float SEP_GAP = 12.0f;
+constexpr float SEP_WIDTH = 1.0f;
+constexpr float SEP_HEIGHT = 18.0f;
 } // namespace
 
-Logo::Logo(Texture2D fallbackIcon) {
-  if (FileExists(LOGO_IMAGE_PATH)) {
-    Texture2D loaded = LoadTexture(LOGO_IMAGE_PATH);
-    if (loaded.id != 0) {
-      SetTextureFilter(loaded, TEXTURE_FILTER_BILINEAR);
-      texture = loaded;
-      ownsTexture = true;
-    }
-  }
-  if (!ownsTexture) {
-    texture = fallbackIcon;
-  }
-
-  if (DirectoryExists(LOGO_FONT_DIR)) {
-    FilePathList files = LoadDirectoryFilesEx(LOGO_FONT_DIR, ".ttf", false);
-    if (files.count > 0) {
-      int codepoints[ASCII_COUNT];
-      for (int i = 0; i < ASCII_COUNT; i++) {
-        codepoints[i] = ASCII_START + i;
-      }
-      Font loadedFont = LoadFontEx(files.paths[0], (int)LOGO_FONT_SIZE,
-                                   codepoints, ASCII_COUNT);
-      if (loadedFont.texture.id != 0 && loadedFont.glyphCount > 0) {
-        SetTextureFilter(loadedFont.texture, TEXTURE_FILTER_BILINEAR);
-        font = loadedFont;
-        ownsFont = true;
-      }
-    }
-    UnloadDirectoryFiles(files);
-  }
-  if (!ownsFont) {
-    font = GetFontDefault();
-  }
-
-  if (texture.id != 0 && texture.height > 0) {
-    imageWidth =
-        LOGO_IMAGE_HEIGHT * ((float)texture.width / (float)texture.height);
-  } else {
-    imageWidth = LOGO_IMAGE_HEIGHT;
-  }
-
-  Vector2 textSize =
-      MeasureTextEx(font, LOGO_TEXT, LOGO_FONT_SIZE, LOGO_TEXT_SPACING);
-  float contentHeight = std::max(LOGO_IMAGE_HEIGHT, textSize.y);
-
-  bounds = {ToolbarConfig::TOOLBAR_LEFT, ToolbarConfig::TOOLBAR_LEFT,
-            LOGO_PADDING_X * 2.0f + imageWidth + LOGO_GAP + textSize.x,
-            LOGO_PADDING_Y * 2.0f + contentHeight};
+Logo::Logo(Texture2D pencilIcon)
+    : texture(pencilIcon), iconSize(LOGO_ICON_SIZE) {
+  RecalculateBounds();
 }
+void Logo::HitAtText(Vector2 p) {
+  const Font &titleFont = AppFonts::UiSemiBold();
+  Vector2 titleSize =
+      MeasureTextEx(titleFont, LOGO_TITLE, LOGO_FONT_SIZE, 0.0f);
+  float x = bounds.x + PADDING_X + iconSize + ICON_TO_TITLE_GAP + titleSize.x +
+            2 * SEP_GAP + SEP_WIDTH;
+  const Font &boardFont = AppFonts::UiRegular();
+  Vector2 boardSize =
+      MeasureTextEx(boardFont, boardName.c_str(), BOARD_FONT_SIZE, 0.0f);
 
-Logo::~Logo() { Unload(); }
-
-void Logo::Unload() {
-  if (ownsTexture && texture.id != 0) {
-    UnloadTexture(texture);
-    texture = {};
-    ownsTexture = false;
-  }
-  if (ownsFont && font.texture.id != 0) {
-    UnloadFont(font);
-    font = {};
-    ownsFont = false;
-  }
+  if ((p.x >= x && p.x <= x + boardSize.x && p.y >= bounds.y &&
+       p.y <= bounds.y + bounds.height)) {
+    BeginEditing();
+    std::cout << " yes " << std::endl;
+  } else
+    EndEditing();
 }
-
+void Logo::DrawRectONText(Rectangle rect) const {
+  Color SEL = {150, 145, 255, 255};
+  rect.x -= 2;
+  rect.width += 2;
+  DrawRectangleRoundedLinesEx(rect, 0.5, 1, 1.5, SEL);
+}
 void Logo::Draw() const {
-  DrawRectangleRounded(bounds, LOGO_ROUNDNESS, LOGO_ROUND_SEGMENTS,
-                       ToolbarConfig::PANEL_BG);
+  Theme::DrawFloatingPanel(bounds, Theme::PANEL_RADIUS);
+
+  float x = bounds.x + PADDING_X;
 
   if (texture.id != 0) {
     Rectangle src = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
-    Rectangle dst = {bounds.x + LOGO_PADDING_X,
-                     bounds.y + (bounds.height - LOGO_IMAGE_HEIGHT) / 2.0f,
-                     imageWidth, LOGO_IMAGE_HEIGHT};
-    DrawTexturePro(texture, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
+    Rectangle dst = {x, bounds.y + (bounds.height - iconSize) / 2.0f, iconSize,
+                     iconSize};
+    DrawTexturePro(texture, src, dst, {0.0f, 0.0f}, 0.0f, Theme::ACCENT_STROKE);
   }
+  x += iconSize + ICON_TO_TITLE_GAP;
 
-  Vector2 textSize =
-      MeasureTextEx(font, LOGO_TEXT, LOGO_FONT_SIZE, LOGO_TEXT_SPACING);
-  Vector2 textPos = {bounds.x + LOGO_PADDING_X + imageWidth + LOGO_GAP,
-                     bounds.y + (bounds.height - textSize.y) / 2.0f};
-  DrawTextEx(font, LOGO_TEXT, textPos, LOGO_FONT_SIZE, LOGO_TEXT_SPACING,
-             ToolbarConfig::PANEL_TEXT);
+  const Font &titleFont = AppFonts::UiSemiBold();
+  Vector2 titleSize =
+      MeasureTextEx(titleFont, LOGO_TITLE, LOGO_FONT_SIZE, 0.0f);
+  DrawTextEx(titleFont, LOGO_TITLE,
+             {x, bounds.y + (bounds.height - titleSize.y) / 2.0f},
+             LOGO_FONT_SIZE, 0.0f, Theme::PANEL_TEXT);
+  x += titleSize.x + SEP_GAP;
+
+  float sepY = bounds.y + (bounds.height - SEP_HEIGHT) / 2.0f;
+  DrawRectangleRec({x, sepY, SEP_WIDTH, SEP_HEIGHT}, Theme::PANEL_SEPARATOR);
+  x += SEP_WIDTH + SEP_GAP;
+  float originX = x;
+  const Font &boardFont = AppFonts::UiRegular();
+  Vector2 boardSize;
+  if (!editing) {
+    boardSize =
+        MeasureTextEx(boardFont, boardName.c_str(), BOARD_FONT_SIZE, 0.0f);
+
+    DrawTextEx(boardFont, boardName.c_str(),
+               {x, bounds.y + (bounds.height - boardSize.y) / 2.0f},
+               BOARD_FONT_SIZE, 0.0f, Theme::PANEL_TEXT_MUTED);
+  }
+  if (editing) {
+    boardSize = MeasureTextEx(boardFont, buffer.c_str(), BOARD_FONT_SIZE, 0.0f);
+    DrawTextEx(boardFont, buffer.c_str(),
+               {x, bounds.y + (bounds.height - boardSize.y) / 2.0f},
+               BOARD_FONT_SIZE, 0.0f, Theme::PANEL_TEXT_MUTED);
+  }
+  x += boardSize.x;
+  if (editing) {
+    DrawRectONText({originX, bounds.y, x - originX, bounds.height});
+  }
 }
 
 bool Logo::Contains(Vector2 point) const {
   return CheckCollisionPointRec(point, bounds);
+}
+void Logo::RecalculateBounds() {
+  Vector2 titleSize =
+      MeasureTextEx(AppFonts::UiSemiBold(), LOGO_TITLE, LOGO_FONT_SIZE, 0.0f);
+  Vector2 boardSize;
+
+  if (!editing) {
+    boardSize = MeasureTextEx(AppFonts::UiRegular(), boardName.c_str(),
+                              BOARD_FONT_SIZE, 0.0f);
+  }
+  if (editing) {
+    boardSize = MeasureTextEx(AppFonts::UiRegular(), buffer.c_str(),
+                              BOARD_FONT_SIZE, 0.0f);
+  }
+  float totalWidth = PADDING_X * 2.0f + iconSize + ICON_TO_TITLE_GAP +
+                     titleSize.x + SEP_GAP * 2.0f + SEP_WIDTH + boardSize.x;
+
+  bounds = {Theme::EDGE_MARGIN, Theme::EDGE_MARGIN, totalWidth, LOGO_HEIGHT};
+}
+void Logo::SetBoardName(const std::string &name) {
+  boardName = name;
+  RecalculateBounds();
 }
